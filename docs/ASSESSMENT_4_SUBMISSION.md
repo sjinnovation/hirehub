@@ -2,7 +2,7 @@
 
 **SJ Innovation** · Priya Das · Mentor: Amol — Tech Manager  
 **Assessment:** Level 4 Capstone — **Memory Layer** (not Orchestration)  
-**Report date:** 2026-11-27  
+**Report date:** 2026-11-30  
 
 Printable A3-style report: [`ASSESSMENT_4_SUBMISSION_REPORT.html`](./ASSESSMENT_4_SUBMISSION_REPORT.html) (same cover / table / accent language as Assessment 3).
 
@@ -13,7 +13,7 @@ HireHub’s Assessment 4 is a finished depth build on one advanced layer: durabl
 | Live app | https://hirehub-dev.vercel.app/ |
 | Public repo | https://github.com/sjinnovation/hirehub |
 | Release tag | [`assessment-4`](https://github.com/sjinnovation/hirehub/tree/assessment-4) |
-| Demo video (3–5 min) | [Google Drive — internship demos](https://drive.google.com/drive/folders/1-YBMpo5wnSHDzEU4dHKXrC3ithZVy3Sn?usp=sharing) — A4 Memory: Session1 → Session2 → forget-me → cold start |
+| Demo video (3–5 min) | [Google Drive — A4 Memory demo](https://drive.google.com/drive/folders/1NyMryAISqh5_BIRth_D_L6TnXsQqLPnI?usp=drive_link) — Session1 → Session2 → forget-me → cold start |
 | Decision Log | [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md) |
 | Live evidence | [`ASSESSMENT_4_LIVE_UI_FULFILLMENT.md`](./ASSESSMENT_4_LIVE_UI_FULFILLMENT.md) · [`docs/evidence/a4-memory-smoke/`](./evidence/a4-memory-smoke/) |
 | Before/after metrics | [`README.md`](../README.md#assessment-4--memory-layer-before--after) |
@@ -116,7 +116,7 @@ Notes: [`ASSESSMENT_4_PHASE4_GOVERNANCE.md`](./ASSESSMENT_4_PHASE4_GOVERNANCE.md
 | Item | Detail |
 |------|--------|
 | Live app | https://hirehub-dev.vercel.app/ |
-| Demo video | [Drive folder](https://drive.google.com/drive/folders/1-YBMpo5wnSHDzEU4dHKXrC3ithZVy3Sn?usp=sharing) — A4 Memory Layer walkthrough (3–5 min) |
+| Demo video | [Google Drive — A4 Memory demo](https://drive.google.com/drive/folders/1NyMryAISqh5_BIRth_D_L6TnXsQqLPnI?usp=drive_link) — 3–5 min walkthrough |
 | Tag | [`assessment-4`](https://github.com/sjinnovation/hirehub/tree/assessment-4) |
 | Admin / Recruiter / Job Seeker | Shared via Dev Control Tower / DM only |
 
