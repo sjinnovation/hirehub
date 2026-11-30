@@ -46,7 +46,7 @@ export function isVagueJobSearchQuery(question: string): boolean {
   // to refuse on empty results rather than re-prompt for filters.
   const stripped = q
     .replace(
-      /\b(please|can you|could you|help me|i want|i need|i'?m|looking for|show me|find|search|list|browse|get me|give me|gimme|recommend|are there|is there|any|some|available)\b/gi,
+      /\b(please|can you|could you|help me|i want|i need|i'?m|looking for|show me|finds?|finding|search|list|browse|get me|give me|gimme|recommend|are there|is there|any|some|available)\b/gi,
       " ",
     )
     .replace(/\b(jobs?|openings?|vacancies|positions?|roles?|opportunit(?:y|ies)?)\b/gi, " ")

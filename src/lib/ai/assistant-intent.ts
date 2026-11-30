@@ -116,7 +116,7 @@ function isExplicitVacancyPattern(q: string): boolean {
   // Industry / abbreviation / typo-tolerant job asks ("IT", "finance jobs", "any job it").
   if (looksLikeIndustryOrRoleJobAsk(q)) return true;
   if (
-    /\b(find|show|search|list|browse|get me|give me|gimme|looking for|recommend|are there|is there|do you have|have you got)\b/i.test(
+    /\b(finds?|finding|show|search|list|browse|get me|give me|gimme|looking for|recommend|are there|is there|do you have|have you got)\b/i.test(
       q,
     ) &&
     jobNoun.test(q)
@@ -396,7 +396,7 @@ export function classifyAssistantIntent(question: string): ClassifiedIntent {
   if (looksLikeFollowupJobs(q) && !looksLikeResumeMatchRequest(q)) {
     // Explain / compare prior cards via LLM; filter-only follow-ups are handled above.
     const wantsNewListing =
-      /\b(show|find|search|list|more jobs|another)\b/i.test(q) &&
+      /\b(show|finds?|finding|search|list|more jobs|another)\b/i.test(q) &&
       /\b(jobs?|openings?|remote|full|part|contract)\b/i.test(q);
     return {
       intent: "followup_jobs",
@@ -415,7 +415,7 @@ export function classifyAssistantIntent(question: string): ClassifiedIntent {
       /\b(match(ing)? my skills|based on my skills|jobs? (matching|for|requiring|with)|requiring|suit+a?ble jobs?|suitble j[ou]bs?)\b/i.test(
         q,
       ) ||
-      /\bi know\b.+\b(find|show|search|suit+a?ble|suitble)\b.+\b(jobs?|jubs?)\b/i.test(q);
+      /\bi know\b.+\b(finds?|finding|show|search|suit+a?ble|suitble)\b.+\b(jobs?|jubs?)\b/i.test(q);
     return {
       intent: "job_search",
       searchJobs: true,

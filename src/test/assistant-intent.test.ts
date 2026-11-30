@@ -117,6 +117,17 @@ describe("classifyAssistantIntent routing table", () => {
       skillRank: true,
     },
     {
+      // Common typo — must still hit Discovery, not legacy LLM-only.
+      q: "finds jobs for me",
+      intent: "job_search",
+      searchJobs: true,
+    },
+    {
+      q: "find jobs for me",
+      intent: "job_search",
+      searchJobs: true,
+    },
+    {
       q: "What skills should I learn for this role?",
       intent: "learning_guidance",
       searchJobs: false,

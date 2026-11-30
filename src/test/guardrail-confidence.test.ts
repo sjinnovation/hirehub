@@ -244,6 +244,36 @@ describe("Discovery agent empty / clarify / success paths", () => {
     expect(result.code).toBe("needs_clarification");
   });
 
+  it("treats finds typo as vague job search", () => {
+    expect(isVagueJobSearchQuery("finds jobs for me")).toBe(true);
+    expect(isVagueJobSearchQuery("find jobs for me")).toBe(true);
+  });
+
+  it("uses durable memory skills for vague finds jobs for me (no empty clarify)", async () => {
+    const reactJob = {
+      id: "job-react",
+      title: "Module lead",
+      description: "need to know about next js, react, python",
+      location: "sylhet",
+      company_name: "ACM",
+      job_type: "full_time",
+      status: "approved",
+    };
+    const result = await runDiscoveryAgent(
+      {
+        question: "finds jobs for me",
+        memory: { skills: ["React"], searchHints: "React", conversationContext: "" },
+      },
+      {
+        listLiveJobs: async () => ({ ok: true, jobs: [reactJob] }),
+        retrieveCorpus: async () => ({ ok: true, matches: [] }),
+      },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.liveJobs.map((j) => j.id)).toContain("job-react");
+  });
+
   it("broadens past empty location using extracted skills (React + Dhaka)", async () => {
     const calls: string[] = [];
     const reactJob = {
