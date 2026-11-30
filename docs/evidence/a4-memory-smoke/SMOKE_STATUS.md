@@ -26,5 +26,5 @@
 ## Screenshots
 
 `01`–`05` seeker · `07` recruiter agent · `08` recruiter jobs · `09`–`11` live demo captures  
-Primary demo pair (2026-11-30): `10-demo-session1-learn-react.png` + `11-demo-session2-recall-finds.png`  
-Figure 1 in the submission report uses `02-session2-recall.png` (= Session 2 durable recall).
+Primary demo set (2026-11-30): `10` Session1 learn · `11` Session2 recall · `12`–`13` forget confirm/success · `14` cold after forget  
+HTML report Figures 1–5 use the same live captures.
