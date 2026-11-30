@@ -88,6 +88,17 @@ export function writeAssistantHistory(userId: string, store: AssistantHistorySto
   }
 }
 
+/** Wipe seeker assistant thread list + active conversation pointer (browser only). */
+export function clearAssistantHistory(userId: string): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.removeItem(assistantHistoryKey(userId));
+    window.localStorage.removeItem(`hirehub.assistant.active.v1.${userId}`);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function upsertConversation(
   store: AssistantHistoryStore,
   conversation: AssistantConversation,

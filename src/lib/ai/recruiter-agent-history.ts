@@ -77,6 +77,16 @@ export function writeRecruiterAgentHistory(
   }
 }
 
+/** Wipe recruiter agent thread list from this browser. */
+export function clearRecruiterAgentHistory(userId: string): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.removeItem(recruiterAgentHistoryKey(userId));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function upsertRecruiterConversation(
   store: RecruiterAgentHistoryStore,
   conversation: RecruiterAgentConversation,

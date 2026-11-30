@@ -12,6 +12,7 @@ import {
 } from "@/lib/ai/agents/application";
 import { stripJobUuidsFromText } from "@/lib/ai/assistant-chat-display";
 import {
+  clearAssistantHistory,
   createConversationId,
   readAssistantHistory,
   titleFromQuestion,
@@ -190,6 +191,31 @@ export function resetAssistantLiveConversation(userId: string): void {
     conversationId: createConversationId(),
     turns: [],
     busy: false,
+    sessionSkills: [],
+    formError: null,
+    attachStatus: null,
+  };
+  try {
+    window.localStorage.setItem(activeKey(userId), state.conversationId);
+  } catch {
+    /* ignore */
+  }
+  emit();
+}
+
+/**
+ * After Settings → Forget me: wipe browser thread list + in-memory chat so the
+ * UI matches cleared server memory (local HISTORY is not durable agent memory).
+ */
+export function clearAssistantLiveAfterForget(userId: string): void {
+  if (!userId) return;
+  clearAssistantHistory(userId);
+  lastChatResume = null;
+  state = {
+    userId,
+    conversationId: createConversationId(),
+    turns: [],
+    busy: Boolean(inflight),
     sessionSkills: [],
     formError: null,
     attachStatus: null,

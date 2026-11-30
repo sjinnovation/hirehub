@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  clearAssistantHistory,
   createConversationId,
   deleteConversation,
   emptyHistoryStore,
+  readAssistantHistory,
   renameConversation,
   titleFromQuestion,
   upsertConversation,
+  writeAssistantHistory,
 } from "@/lib/ai/assistant-history";
 
 describe("assistant history helpers", () => {
@@ -45,5 +48,23 @@ describe("assistant history helpers", () => {
     expect(store.conversations[0]?.title).toBe("New title");
     store = deleteConversation(store, "c1");
     expect(store.conversations).toHaveLength(0);
+  });
+
+  it("clearAssistantHistory wipes localStorage threads for a user", () => {
+    const userId = "user-forget-test";
+    writeAssistantHistory(userId, {
+      version: 1,
+      conversations: [
+        {
+          id: "c1",
+          title: "React jobs",
+          updatedAt: "2026-01-01T00:00:00Z",
+          messages: [],
+        },
+      ],
+    });
+    expect(readAssistantHistory(userId).conversations).toHaveLength(1);
+    clearAssistantHistory(userId);
+    expect(readAssistantHistory(userId).conversations).toHaveLength(0);
   });
 });
