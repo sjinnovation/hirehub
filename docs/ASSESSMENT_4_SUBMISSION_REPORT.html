@@ -243,8 +243,8 @@
     <thead><tr><th>Step</th><th>Action</th><th>Result</th></tr></thead>
     <tbody>
       <tr><td>Auth gate</td><td><code>/settings</code> logged out</td><td>Redirects to <code>/auth</code></td></tr>
-      <tr><td>Session 1</td><td>“I want React frontend jobs in Dhaka”</td><td>Preferences learned; durable memory written</td></tr>
-      <tr><td>Session 2</td><td>New chat — “Find jobs for me”</td><td>Recalled skills; <strong>2</strong> React-matched jobs</td></tr>
+      <tr><td>Session 1</td><td>“I know React. Find suitable jobs for me”</td><td>Preferences learned; <strong>2</strong> React-matched jobs; durable memory written</td></tr>
+      <tr><td>Session 2</td><td>New chat — “finds jobs for me”</td><td>Recalled React; <strong>2</strong> jobs with <strong>Matches your React skills</strong></td></tr>
       <tr><td>Forget me</td><td>Settings → Forget my agent memory</td><td>Cleared <strong>6</strong> sessions / <strong>28</strong> events / <strong>8</strong> semantic facts</td></tr>
       <tr><td>Cold start</td><td>New chat after forget</td><td>Colder / less personalized results</td></tr>
       <tr><td>Recruiter Settings</td><td>Forget-me control</td><td>Present for recruiter role</td></tr>
@@ -252,12 +252,16 @@
   </table>
   <p>Evidence: <code>docs/evidence/a4-memory-smoke/</code> · narrative <code>docs/ASSESSMENT_4_LIVE_UI_FULFILLMENT.md</code>.</p>
   <div class="figure">
-    <img src="evidence/a4-memory-smoke/02-session2-recall.png" alt="Session 2 recall — find jobs for me with Matches your React skills" />
-    <div class="cap">Figure 1 — Session 2 recall (live): vague “find jobs for me” returns React-matched jobs from durable memory — no re-asking skills</div>
+    <img src="evidence/a4-memory-smoke/10-demo-session1-learn-react.png" alt="Session 1 learn — I know React. Find suitable jobs for me" />
+    <div class="cap">Figure 1 — Session 1 learn (live): React preference stated once; matched job cards written into durable memory</div>
+  </div>
+  <div class="figure">
+    <img src="evidence/a4-memory-smoke/11-demo-session2-recall-finds.png" alt="Session 2 recall — finds jobs for me with Matches your React skills" />
+    <div class="cap">Figure 2 — Session 2 recall (live): new chat, vague “finds jobs for me” — React recalled from server memory without re-asking</div>
   </div>
   <div class="figure">
     <img src="evidence/a4-memory-smoke/03-settings-forget-me.png" alt="Forget my agent memory in Settings" />
-    <div class="cap">Figure 2 — Settings → Forget my agent memory</div>
+    <div class="cap">Figure 3 — Settings → Forget my agent memory</div>
   </div>
 
   <h2>3. Measured before/after (README)</h2>

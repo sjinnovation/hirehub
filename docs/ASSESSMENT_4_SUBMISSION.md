@@ -57,13 +57,23 @@ Capstone scope is **one layer deep (Memory)** on the live HireHub seeker assista
 | Step | Action | Result |
 |------|--------|--------|
 | Auth gate | `/settings` while logged out | Redirects to `/auth` |
-| Session 1 | `/seeker/assistant` — “I want React frontend jobs in Dhaka” | Preferences learned; durable memory written |
-| Session 2 | New chat — “Find jobs for me” | Recalled skills; **2** React-matched jobs without re-asking |
+| Session 1 | `/seeker/assistant` — “I know React. Find suitable jobs for me” | Preferences learned; **2** React-matched jobs; durable memory written |
+| Session 2 | New chat — “finds jobs for me” (no skills re-stated) | Recalled React; **2** jobs with **Matches your React skills** |
 | Forget me | Settings → **Forget my agent memory** | API cleared **6** sessions / **28** events / **8** semantic facts |
 | Cold start | New chat — “Find jobs for me” | Memory cleared; colder / less personalized results |
 | Recruiter Settings | Forget-me control as recruiter | Present and available |
 
-Screenshots and notes: [`docs/evidence/a4-memory-smoke/`](./evidence/a4-memory-smoke/) · narrative: [`ASSESSMENT_4_LIVE_UI_FULFILLMENT.md`](./ASSESSMENT_4_LIVE_UI_FULFILLMENT.md).
+### Demo screenshots (live, 2026-11-30)
+
+**Session 1 — learn**
+
+![Session 1 learn — I know React. Find suitable jobs for me](./evidence/a4-memory-smoke/10-demo-session1-learn-react.png)
+
+**Session 2 — durable recall** (new chat; vague ask; React recalled from server memory)
+
+![Session 2 recall — finds jobs for me with Matches your React skills](./evidence/a4-memory-smoke/11-demo-session2-recall-finds.png)
+
+Evidence folder: [`docs/evidence/a4-memory-smoke/`](./evidence/a4-memory-smoke/) · narrative: [`ASSESSMENT_4_LIVE_UI_FULFILLMENT.md`](./ASSESSMENT_4_LIVE_UI_FULFILLMENT.md).
 
 ---
 

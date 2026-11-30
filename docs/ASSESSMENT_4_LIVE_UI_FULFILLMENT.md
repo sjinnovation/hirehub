@@ -1,8 +1,8 @@
 # Assessment 4 — Live UI evidence
 
-**Intern:** Priya Das · **Product:** HireHub · **Date:** 2026-11-27  
+**Intern:** Priya Das · **Product:** HireHub · **Date:** 2026-11-30  
 **Live URL:** https://hirehub-dev.vercel.app/  
-**Method:** Playwright against production  
+**Method:** Live UI capture + Playwright against production  
 **Primary Memory demo surface:** Job Seeker `/seeker/assistant`  
 
 Credentials are shared via DCT / DM only — not recorded here.
@@ -30,13 +30,23 @@ Capstone depth is proven on the **seeker Memory path** (brief scoring: recall, c
 | Step | Action | Observation | Result |
 |------|--------|-------------|--------|
 | Login | Seeker → `/seeker/assistant` | Job Seeker workspace | **PASS** |
-| S1 learn | “I want React frontend jobs in Dhaka” | Turn completed; memory written | **PASS** |
-| S2 recall | New chat — “Find jobs for me” | **2** jobs; “Matches your **React** … skills” | **PASS** |
+| S1 learn | “I know React. Find suitable jobs for me” | **2** React-matched jobs; memory written | **PASS** |
+| S2 recall | New chat — “finds jobs for me” | **2** jobs; **Matches your React skills** (no skills re-asked) | **PASS** |
 | Forget UI | Settings → Forget my agent memory | Confirm dialog present | **PASS** |
 | Forget API | Confirm | Deleted **6** sessions / **28** events / **8** semantic facts | **PASS** |
 | Cold after forget | New chat — “Find jobs for me” | Broader / less personalized results | **PASS** |
 
-Screenshots: `01-session1-learn.png` … `05-cold-start.png`.
+### Live demo proof (2026-11-30)
+
+Session 1 — learn (skills stated once):
+
+![Session 1 learn](./evidence/a4-memory-smoke/10-demo-session1-learn-react.png)
+
+Session 2 — durable recall (new thread; vague ask; React from server memory):
+
+![Session 2 recall](./evidence/a4-memory-smoke/11-demo-session2-recall-finds.png)
+
+Earlier smoke captures: `01-session1-learn.png` … `05-cold-start.png`.
 
 ---
 
