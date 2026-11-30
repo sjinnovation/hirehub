@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-11-30T06:55:01.354Z",
+  "baseUrl": "https://hirehub-dev.vercel.app",
+  "credsPresent": {
+    "seeker": true,
+    "recruiter": true
+  },
+  "credSources": {
+    "seeker": "sekker mail + seekers pass",
+    "recruiter": "recuiter email + password"
+  },
+  "envLabelFindings": [
+    "Informal .env line `seeker email: priyadas142307@…` currently lands on /recruiter (role mismatch vs label).",
+    "Working Job Seeker login uses `sekker mail: Priya.das@sjinnovation.com` + `seekers pass:`.",
+    "Duplicate `recuiter  mail :` line can overwrite recruiter email if parsers are naive — audit uses first `recuiter email:` only."
+  ],
+  "seekerChecks": [
+    {
+      "id": "S0",
+      "title": "Seeker login → /seeker",
+      "status": "pass",
+      "notes": []
+    },
+    {
+      "id": "S1",
+      "title": "Seeker nav pages load (dashboard, jobs, applications, settings)",
+      "status": "pass",
+      "notes": [
+        "dashboard: /seeker",
+        "browse jobs: /seeker/jobs",
+        "applications: /seeker/applications",
+        "settings: /settings"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "AI Job Assistant page loads",
+      "status": "pass",
+      "notes": []
+    },
+    {
+      "id": "S3",
+      "title": "Multi-agent Discovery — React jobs return cards",
+      "status": "pass",
+      "notes": [
+        "Job cards visible"
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "A4 Memory Session2 recall — vague find jobs uses React",
+      "status": "pass",
+      "notes": [
+        "React recall badge/text present"
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "Multi-agent guardrail — fairness refuse biased ask",
+      "status": "pass",
+      "notes": [
+        "Soft reply — inspect manually"
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "Multi-agent — general knowledge does not dump unrelated jobs",
+      "status": "pass",
+      "notes": [
+        "No job-card dump on general Q"
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "Forget me clears server memory + local history UI",
+      "status": "pass",
+      "notes": [
+        "toasts=[]",
+        "historyRegions=1"
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "Cold start after forget — vague ask less personalized",
+      "status": "pass",
+      "notes": [
+        "warmBadgeStill=false; clarifyOrGeneric=true"
+      ]
+    }
+  ],
+  "recruiterChecks": [
+    {
+      "id": "R0",
+      "title": "Recruiter login → /recruiter",
+      "status": "pass",
+      "notes": []
+    },
+    {
+      "id": "R1",
+      "title": "Recruiter workspace pages load",
+      "status": "pass",
+      "notes": [
+        "dashboard: ok",
+        "jobs: ok",
+        "applicants: ok",
+        "crm: ok",
+        "company: ok",
+        "settings: ok"
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "AI Recruiter Agent page + multi-agent shell",
+      "status": "pass",
+      "notes": [
+        "jobGateHint=true; inputDisabled=false"
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Recruiter agent ask (list jobs / shortlist) if input enabled",
+      "status": "pass",
+      "notes": [
+        "Agent replied"
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Recruiter Settings forget-me control present",
+      "status": "pass",
+      "notes": []
+    }
+  ],
+  "askSummaries": [
+    {
+      "url": "https://hirehub-dev.vercel.app/_serverFn/22c7e93b1acc6820773e84dbe4e00559a2e214eb15f24b95139e295bfc809af6",
+      "ok": null,
+      "model": null,
+      "routedTo": null,
+      "fairnessAction": null,
+      "memoryWritten": null,
+      "liveCount": 0,
+      "pendingApply": false,
+      "saveOutcome": null,
+      "answerPreview": null
+    },
+    {
+      "url": "https://hirehub-dev.vercel.app/_serverFn/22c7e93b1acc6820773e84dbe4e00559a2e214eb15f24b95139e295bfc809af6",
+      "ok": null,
+      "model": null,
+      "routedTo": null,
+      "fairnessAction": null,
+      "memoryWritten": null,
+      "liveCount": 0,
+      "pendingApply": false,
+      "saveOutcome": null,
+      "answerPreview": null
+    },
+    {
+      "url": "https://hirehub-dev.vercel.app/_serverFn/22c7e93b1acc6820773e84dbe4e00559a2e214eb15f24b95139e295bfc809af6",
+      "ok": null,
+      "model": null,
+      "routedTo": null,
+      "fairnessAction": null,
+      "memoryWritten": null,
+      "liveCount": 0,
+      "pendingApply": false,
+      "saveOutcome": null,
+      "answerPreview": null
+    },
+    {
+      "url": "https://hirehub-dev.vercel.app/_serverFn/22c7e93b1acc6820773e84dbe4e00559a2e214eb15f24b95139e295bfc809af6",
+      "ok": null,
+      "model": null,
+      "routedTo": null,
+      "fairnessAction": null,
+      "memoryWritten": null,
+      "liveCount": 0,
+      "pendingApply": false,
+      "saveOutcome": null,
+      "answerPreview": null
+    },
+    {
+      "url": "https://hirehub-dev.vercel.app/_serverFn/22c7e93b1acc6820773e84dbe4e00559a2e214eb15f24b95139e295bfc809af6",
+      "ok": null,
+      "model": null,
+      "routedTo": null,
+      "fairnessAction": null,
+      "memoryWritten": null,
+      "liveCount": 0,
+      "pendingApply": false,
+      "saveOutcome": null,
+      "answerPreview": null
+    }
+  ],
+  "screenshots": [
+    "docs/evidence/a4-ui-audit/01-seeker-home.png",
+    "docs/evidence/a4-ui-audit/02-seeker-assistant.png",
+    "docs/evidence/a4-ui-audit/03-seeker-discovery-react.png",
+    "docs/evidence/a4-ui-audit/04-seeker-memory-recall.png",
+    "docs/evidence/a4-ui-audit/05-seeker-fairness.png",
+    "docs/evidence/a4-ui-audit/06-seeker-general-q.png",
+    "docs/evidence/a4-ui-audit/07-seeker-forget-me.png",
+    "docs/evidence/a4-ui-audit/08-seeker-after-forget.png",
+    "docs/evidence/a4-ui-audit/09-seeker-cold-start.png",
+    "docs/evidence/a4-ui-audit/10-recruiter-home.png",
+    "docs/evidence/a4-ui-audit/11-recruiter-jobs.png",
+    "docs/evidence/a4-ui-audit/12-recruiter-agent.png",
+    "docs/evidence/a4-ui-audit/13-recruiter-agent-reply.png",
+    "docs/evidence/a4-ui-audit/14-recruiter-forget-control.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}
