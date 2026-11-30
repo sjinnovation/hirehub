@@ -85,8 +85,8 @@ _No console errors captured_
 
 - Seeker cred source: `sekker mail + seekers pass`
 - Recruiter cred source: `recuiter email + password`
-- Informal .env line `seeker email: priyadas142307@…` currently lands on /recruiter (role mismatch vs label).
-- Working Job Seeker login uses `sekker mail: Priya.das@sjinnovation.com` + `seekers pass:`.
+- Informal `.env` `seeker email:` label currently lands on **/recruiter** (role mismatch vs label).
+- Working Job Seeker login uses informal `sekker mail:` + `seekers pass:` lines (not the mislabeled seeker email).
 - Duplicate `recuiter  mail :` line can overwrite recruiter email if parsers are naive — audit uses first `recuiter email:` only.
 
 ## Issues & product notes
