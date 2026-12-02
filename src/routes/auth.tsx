@@ -792,7 +792,7 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={onSubmit} className="space-y-5" noValidate>
+          <form method="post" onSubmit={onSubmit} className="space-y-5" noValidate>
             {mode === "signup" && <Field id="name" label="Full name" autoComplete="name" error={errors["name"]} />}
             <Field id="email" label="Email" type="email" autoComplete="email" error={errors["email"]} />
             <Field

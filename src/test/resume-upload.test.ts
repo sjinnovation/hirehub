@@ -58,8 +58,9 @@ describe("portfolio URL validation", () => {
     expect(validatePortfolioUrl("ftp://example.com").ok).toBe(false);
   });
 
-  it("documents that portfolio cannot persist without a column", () => {
+  it("hides portfolio when schema is not ready", () => {
     expect(portfolioPersistenceAvailable(false)).toBe(false);
-    expect(PORTFOLIO_PERSISTENCE_NOTE).toBe("Coming soon");
+    expect(portfolioPersistenceAvailable(true)).toBe(true);
+    expect(PORTFOLIO_PERSISTENCE_NOTE).toMatch(/unavailable|schema/i);
   });
 });

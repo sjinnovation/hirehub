@@ -18,7 +18,7 @@ PII redaction on write; RLS so each user’s memory is private; explicit write p
 | Forget me | Settings → `ForgetAgentMemorySection` → `forgetMyAgentMemory` |
 | Clears | Path B sessions + episodic + semantic + Path A process cache |
 | Account delete | `performAccountDeletion` also deletes the three memory tables |
-| Schema applied | `20261123180000_a4_agent_memory_layers.sql` APPLIED on live `munqgybiuqpncxbgfvdp` (forget counts + live recall) |
+| Schema applied | `20261123180000_a4_agent_memory_layers.sql` + TTL / append-only / age-decay follow-ups APPLIED on live `munqgybiuqpncxbgfvdp` (forget counts + SQL verify) |
 
 ## Evidence
 ```sh

@@ -58,12 +58,14 @@ export function validatePortfolioUrl(raw: string): PortfolioUrlValidation {
 
 export const RESUME_PDF_PERSISTENCE_NOTE = FILE_UPLOADS_PENDING_NOTE;
 
-export const PORTFOLIO_PERSISTENCE_NOTE = "Coming soon";
+/** Shown only when the portfolio field is intentionally disabled in UI docs/tests. */
+export const PORTFOLIO_PERSISTENCE_NOTE = "Portfolio URL is unavailable until schema is ready.";
 
 export function resumePdfPersistenceAvailable(schemaReady: boolean, hasUploadBucket: boolean) {
   return schemaReady && hasUploadBucket;
 }
 
+/** Applications.portfolio_url (and related) ready — hide the field when false. */
 export function portfolioPersistenceAvailable(schemaReady: boolean) {
   return schemaReady;
 }

@@ -62,7 +62,6 @@ function SettingsPage() {
             await refresh();
             await profile.refetch();
           }}
-          initiallyEditing
         />
       )}
 

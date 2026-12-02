@@ -20,8 +20,9 @@ Migration `20261202121000_a4_episodic_append_only.sql` drops UPDATE policy and r
 **6. Cleanup**  
 Removed root `Untitled`; package name renamed to `hirehub`.
 
-**Please apply on live (when ready):**  
-- `supabase/migrations/20261202120000_a4_semantic_ttl_filter.sql`  
-- `supabase/migrations/20261202121000_a4_episodic_append_only.sql`  
+**Live SQL (applied on `munqgybiuqpncxbgfvdp`):**  
+- `20261202120000_a4_semantic_ttl_filter.sql` (90-day TTL)  
+- `20261202121000_a4_episodic_append_only.sql` (no UPDATE)  
+- `20261202140000_a4_semantic_age_decay.sql` (age decay ranking)  
 
 Reproduce: `npm test -- src/test/a4-memory-layer.test.ts` · `npm run a4:memory-eval`

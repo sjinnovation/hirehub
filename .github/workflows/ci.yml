@@ -50,3 +50,8 @@ jobs:
         run: npm run a4:memory-eval
         env:
           CI: true
+
+      - name: Production build
+        run: npm run build
+        env:
+          CI: true

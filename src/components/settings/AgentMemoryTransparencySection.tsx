@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { CardSkeleton, ErrorState } from "@/components/feedback/States";
 import { Button } from "@/components/ui/button";
 import {
   deleteMyAgentSemanticMemory,
@@ -83,13 +84,13 @@ export function AgentMemoryTransparencySection() {
       </p>
 
       {query.isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading memory…
-        </p>
+        <CardSkeleton rows={3} />
       ) : query.isError ? (
-        <p className="text-sm text-destructive">
-          {(query.error as Error)?.message || "Could not load memory."}
-        </p>
+        <ErrorState
+          title="Could not load memory"
+          description={(query.error as Error)?.message || "Please try again."}
+          onRetry={() => void query.refetch()}
+        />
       ) : memories.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nothing stored yet. Chat with the AI Job Assistant and preferences will show up here.

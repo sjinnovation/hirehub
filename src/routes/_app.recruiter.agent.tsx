@@ -20,7 +20,24 @@ import {
 import { toast } from "sonner";
 import { RecruiterAgentLoading } from "@/components/recruiter/RecruiterAgentFeedback";
 import type { ApplicationStatus } from "@/components/status/status";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +48,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { askRecruiterAgent } from "@/lib/ai/ask-recruiter-agent";
+import { AI_CHAT_COMPOSER_BAR, AI_CHAT_PANEL, AI_CHAT_SHELL } from "@/lib/shell-layout";
 import {
   createRecruiterConversationId,
   deleteRecruiterConversation,
@@ -359,6 +377,9 @@ function RecruiterAgentPage() {
   const [editingTurnId, setEditingTurnId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [historyQuery, setHistoryQuery] = useState("");
+  const [renameTarget, setRenameTarget] = useState<RecruiterAgentConversation | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<RecruiterAgentConversation | null>(null);
   const [chatSwitchKey, setChatSwitchKey] = useState(0);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const editInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -662,27 +683,33 @@ function RecruiterAgentPage() {
     applyConversationToUi(fresh);
   }
 
-  function handleRename(conversation: RecruiterAgentConversation) {
-    if (!id) return;
-    const next = window.prompt("Rename conversation", conversation.title);
-    if (next == null) return;
+  function openRename(conversation: RecruiterAgentConversation) {
+    setRenameTarget(conversation);
+    setRenameDraft(conversation.title);
+  }
+
+  function confirmRename() {
+    if (!id || !renameTarget) return;
     const store = renameRecruiterConversation(
       readRecruiterAgentHistory(id),
-      conversation.id,
-      next,
+      renameTarget.id,
+      renameDraft,
     );
     writeRecruiterAgentHistory(id, store);
     setConversations(store.conversations);
-    if (conversation.id === conversationId) persistTitleRef.current = next.trim() || conversation.title;
+    if (renameTarget.id === conversationId) {
+      persistTitleRef.current = renameDraft.trim() || renameTarget.title;
+    }
+    setRenameTarget(null);
   }
 
-  function handleDelete(conversation: RecruiterAgentConversation) {
-    if (!id) return;
-    if (!window.confirm("Delete this conversation from this browser?")) return;
-    const wasActive = conversation.id === activeConversationIdRef.current;
-    const store = deleteRecruiterConversation(readRecruiterAgentHistory(id), conversation.id);
+  function confirmDelete() {
+    if (!id || !deleteTarget) return;
+    const wasActive = deleteTarget.id === activeConversationIdRef.current;
+    const store = deleteRecruiterConversation(readRecruiterAgentHistory(id), deleteTarget.id);
     writeRecruiterAgentHistory(id, store);
     setConversations(store.conversations);
+    setDeleteTarget(null);
     if (wasActive) {
       // Do not flush — that would re-upsert the deleted thread.
       const nextId = createRecruiterConversationId();
@@ -706,6 +733,7 @@ function RecruiterAgentPage() {
         applicationId,
         status: "shortlisted" as const,
         confirm,
+        conversationId: activeConversationIdRef.current,
       },
     });
     const parsed = parseShortlistAgentResult(result);
@@ -777,6 +805,7 @@ function RecruiterAgentPage() {
         jobId: ownedJobId,
         confirmSend: false,
         draftKind,
+        conversationId: activeConversationIdRef.current,
         ...(applicationId ? { applicationId } : {}),
       },
     });
@@ -831,6 +860,7 @@ function RecruiterAgentPage() {
       data: {
         action: "supervised" as const,
         question: text,
+        conversationId: activeConversationIdRef.current,
         ...(effectiveJobId ? { jobId: effectiveJobId } : {}),
         ...(effectiveAppId ? { applicationId: effectiveAppId } : {}),
         confirm: false,
@@ -1884,9 +1914,9 @@ function RecruiterAgentPage() {
   }, [conversations, historyQuery]);
 
   return (
-    <div className="-mx-4 -my-6 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#f4f7f6] sm:-mx-6 sm:-my-8 lg:-mx-10 lg:-my-12 lg:flex-row">
+    <div className={AI_CHAT_SHELL}>
       {/* History rail — right edge border keeps this panel reading as a clear box */}
-      <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-border bg-white lg:max-h-none lg:h-full lg:w-72 lg:border-b-0 lg:border-r lg:border-border">
+      <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-border bg-card lg:max-h-none lg:h-full lg:w-72 lg:border-b-0 lg:border-r lg:border-border">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3.5 py-3">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             History
@@ -1962,12 +1992,7 @@ function RecruiterAgentPage() {
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className={cn(
-                          "mt-0.5 shrink-0 rounded-md p-1.5 text-muted-foreground transition-[opacity,background-color,color] duration-150 hover:bg-muted hover:text-foreground",
-                          active
-                            ? "opacity-90"
-                            : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
-                        )}
+                        className="mt-0.5 shrink-0 rounded-md p-1.5 text-muted-foreground opacity-100 transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground"
                         aria-label="Conversation actions"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -1976,7 +2001,7 @@ function RecruiterAgentPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-40 rounded-xl">
                       <DropdownMenuItem
-                        onSelect={() => handleRename(c)}
+                        onSelect={() => openRename(c)}
                         className="gap-2 text-xs"
                       >
                         <Pencil className="size-3.5" />
@@ -1984,7 +2009,7 @@ function RecruiterAgentPage() {
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        onSelect={() => handleDelete(c)}
+                        onSelect={() => setDeleteTarget(c)}
                         className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
@@ -2000,8 +2025,8 @@ function RecruiterAgentPage() {
       </aside>
 
       {/* Main workspace — fills remaining height */}
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f8faf9]">
-        <header className="shrink-0 border-b border-border/80 bg-white px-4 py-4 sm:px-6 sm:py-5">
+      <section className={AI_CHAT_PANEL}>
+        <header className="shrink-0 border-b border-border/80 bg-card px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -2022,7 +2047,7 @@ function RecruiterAgentPage() {
             <div className="flex items-center self-start rounded-xl border border-border/70 bg-muted/80 p-1 md:self-end">
               <Link
                 to="/recruiter/jobs"
-                className="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white hover:text-foreground"
+                className="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >
                 <Briefcase className="size-3.5" aria-hidden />
                 Job Posts
@@ -2038,9 +2063,9 @@ function RecruiterAgentPage() {
           </div>
         </header>
 
-        <section
+        <div
           key={chatSwitchKey}
-          className="flex min-h-0 flex-1 animate-fade-up flex-col overflow-hidden bg-white"
+          className="flex min-h-0 flex-1 animate-fade-up flex-col overflow-hidden bg-background"
         >
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
             {turns.length === 0 ? (
@@ -2062,7 +2087,7 @@ function RecruiterAgentPage() {
                       type="button"
                       disabled={busy || !jobs.data?.length}
                       onClick={() => void submitChat(starter)}
-                      className="rounded-xl border border-border bg-[#f8faf9] px-3.5 py-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-signal/40 hover:bg-signal-soft hover:text-signal disabled:opacity-50"
+                      className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-signal/40 hover:bg-signal-soft hover:text-signal disabled:opacity-50"
                     >
                       {starter}
                     </button>
@@ -2443,10 +2468,10 @@ function RecruiterAgentPage() {
             </div>
           )}
 
-              <div className="shrink-0 border-t border-border/80 bg-[#f8faf9] px-4 py-3 sm:px-6">
+              <div className={AI_CHAT_COMPOSER_BAR}>
             {!jobs.isLoading && !jobs.data?.length ? (
               <div
-                className="mx-auto mb-3 max-w-3xl rounded-xl border border-border bg-white px-3.5 py-3 text-sm shadow-xs"
+                className="mx-auto mb-3 max-w-3xl rounded-xl border border-border bg-card px-3.5 py-3 text-sm shadow-xs"
                 role="status"
               >
                 <p className="font-semibold tracking-tight text-foreground">
@@ -2474,7 +2499,7 @@ function RecruiterAgentPage() {
                     type="button"
                     disabled={busy || !jobs.data?.length}
                     onClick={() => void submitChat(s)}
-                    className="shrink-0 rounded-full border border-border bg-white px-3 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-signal/40 hover:bg-signal-soft disabled:opacity-50"
+                    className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-signal/40 hover:bg-signal-soft disabled:opacity-50"
                   >
                     {s}
                   </button>
@@ -2482,7 +2507,7 @@ function RecruiterAgentPage() {
               </div>
             ) : null}
             <form
-              className="mx-auto flex max-w-3xl items-center gap-2 rounded-2xl border border-border bg-white p-1.5 shadow-xs transition-shadow focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/15"
+              className="mx-auto flex max-w-3xl items-center gap-2 rounded-2xl border border-border bg-card p-1.5 shadow-xs transition-shadow focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/15"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitChat(question);
@@ -2516,8 +2541,60 @@ function RecruiterAgentPage() {
               Forget me clears server memory and this browser&apos;s agent chat History.
             </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
+
+      <Dialog
+        open={renameTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setRenameTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename conversation</DialogTitle>
+          </DialogHeader>
+          <Input
+            value={renameDraft}
+            onChange={(e) => setRenameDraft(e.target.value)}
+            aria-label="Conversation title"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                confirmRename();
+              }
+            }}
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="signal" onClick={confirmRename}>
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={deleteTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the chat from this browser only. Server memory is unchanged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -49,6 +49,12 @@ function Landing() {
           <Logo />
           <nav className="flex items-center gap-1.5 sm:gap-2">
             <Button variant="ghost" asChild>
+              <a href="#about">About</a>
+            </Button>
+            <Button variant="ghost" asChild>
+              <a href="#contact">Contact</a>
+            </Button>
+            <Button variant="ghost" asChild>
               <Link to="/auth">Sign in</Link>
             </Button>
             <Button variant="signal" asChild>
