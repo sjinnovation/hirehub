@@ -318,15 +318,15 @@ function SeekerProfilePage() {
 
         {!canPersist && (
           <div className="space-y-2">
-            <Label htmlFor="resume_url">Resume URL (legacy)</Label>
+            <Label htmlFor="resume_url">Resume URL (optional)</Label>
             <Input id="resume_url" placeholder="https://…" {...form.register("resume_url")} />
             {form.formState.errors.resume_url && (
               <p className="text-xs text-destructive">{form.formState.errors.resume_url.message}</p>
             )}
             <p className="text-xs text-muted-foreground">
               {profile.data?.resumeSource === "application" && profile.data.latestJobTitle
-                ? `Currently prefilled from your application to ${profile.data.latestJobTitle}.`
-                : "Used to prefill applications until PDF Storage is enabled."}
+                ? `Prefilled from your application to ${profile.data.latestJobTitle}. Edit if needed.`
+                : "Public link used to prefill applications until PDF upload storage is available."}
             </p>
           </div>
         )}

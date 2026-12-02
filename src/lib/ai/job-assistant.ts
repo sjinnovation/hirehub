@@ -189,6 +189,21 @@ export type AskJobAssistantResult =
       saveOutcome?: SaveJobOutcomePayload;
       /** Result after Check Application Status tool (own applications only). */
       applicationStatuses?: ApplicationStatusItemPayload[];
+      /** A4 demo — semantic recall injected this turn (optional; shown with ?memoryDebug=1). */
+      semanticRecall?: {
+        count: number;
+        kinds: string[];
+        preview: string;
+      };
+      /** A4 demo — process-local non-PII memory counters (?memoryDebug=1). */
+      memoryMetrics?: {
+        upserted: number;
+        superseded: number;
+        expiredFiltered: number;
+        compactRuns: number;
+        factsDeleted: number;
+        touchedOnRecall: number;
+      };
     }
   | {
       ok: false;

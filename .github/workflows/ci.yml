@@ -45,3 +45,13 @@ jobs:
           # Vitest does not need Supabase/Gemini secrets for the unit suite.
           # Do not inject production credentials here.
           CI: true
+
+      - name: A4 memory eval (real modules)
+        run: npm run a4:memory-eval
+        env:
+          CI: true
+
+      - name: Production build
+        run: npm run build
+        env:
+          CI: true

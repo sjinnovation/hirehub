@@ -22,9 +22,27 @@ import {
   ApplicationStatusOutcomeList,
   SaveJobOutcomeChip,
 } from "@/components/assistant/AssistantToolOutcomes";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { askJobAssistant } from "@/lib/ai/ask-job-assistant";
+import { AI_CHAT_COMPOSER_BAR, AI_CHAT_PANEL, AI_CHAT_SHELL } from "@/lib/shell-layout";
 import {
   ASSISTANT_ATTACHMENT_ACCEPT,
   fileToBase64,
@@ -60,6 +78,9 @@ import { JOB_TYPE_LABEL, type JobType } from "@/lib/hirehub";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/seeker/assistant")({
+  validateSearch: (s: Record<string, unknown>): { memoryDebug?: boolean } => ({
+    memoryDebug: s.memoryDebug === true || s.memoryDebug === "1" || s.memoryDebug === 1,
+  }),
   head: () => ({
     meta: [
       { title: "AI Job Assistant — HireHub" },
@@ -117,6 +138,7 @@ function useAssistantLive(userId: string) {
 
 function SeekerAssistantPage() {
   const ask = useServerFn(askJobAssistant);
+  const { memoryDebug } = Route.useSearch();
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const live = useAssistantLive(userId);
@@ -126,6 +148,9 @@ function SeekerAssistantPage() {
   const [historyQuery, setHistoryQuery] = useState("");
   const [editingTurnId, setEditingTurnId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
+  const [renameTarget, setRenameTarget] = useState<AssistantConversation | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<AssistantConversation | null>(null);
   const [attachment, setAttachment] = useState<{
     file: File;
     meta: AssistantHistoryAttachmentMeta & { kind: "pdf" | "image" | "docx" };
@@ -262,22 +287,30 @@ function SeekerAssistantPage() {
     loadAssistantLiveConversation(userId, conversation.id, nextTurns);
   }
 
-  function handleRename(conversation: AssistantConversation) {
-    if (!userId) return;
-    const next = window.prompt("Rename conversation", conversation.title);
-    if (next == null) return;
-    const store = renameConversation(readAssistantHistory(userId), conversation.id, next);
-    writeAssistantHistory(userId, store);
-    setConversations(store.conversations);
+  function openRename(conversation: AssistantConversation) {
+    setRenameTarget(conversation);
+    setRenameDraft(conversation.title);
   }
 
-  function handleDelete(conversation: AssistantConversation) {
-    if (!userId) return;
-    if (!window.confirm("Delete this conversation from this browser?")) return;
-    const store = deleteConversation(readAssistantHistory(userId), conversation.id);
+  function confirmRename() {
+    if (!userId || !renameTarget) return;
+    const store = renameConversation(
+      readAssistantHistory(userId),
+      renameTarget.id,
+      renameDraft,
+    );
     writeAssistantHistory(userId, store);
     setConversations(store.conversations);
-    if (conversation.id === conversationId) startNewConversation();
+    setRenameTarget(null);
+  }
+
+  function confirmDelete() {
+    if (!userId || !deleteTarget) return;
+    const store = deleteConversation(readAssistantHistory(userId), deleteTarget.id);
+    writeAssistantHistory(userId, store);
+    setConversations(store.conversations);
+    if (deleteTarget.id === conversationId) startNewConversation();
+    setDeleteTarget(null);
   }
 
   function onPickFile(fileList: FileList | null) {
@@ -309,8 +342,8 @@ function SeekerAssistantPage() {
   }
 
   return (
-    <div className="-mx-4 -my-6 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#f4f7f6] sm:-mx-6 sm:-my-8 lg:-mx-10 lg:-my-12 lg:flex-row">
-      <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-border bg-white lg:max-h-none lg:h-full lg:w-72 lg:border-b-0 lg:border-r lg:border-border">
+    <div className={AI_CHAT_SHELL}>
+      <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-border bg-card lg:max-h-none lg:h-full lg:w-72 lg:border-b-0 lg:border-r lg:border-border">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3.5 py-3">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             History
@@ -384,12 +417,12 @@ function SeekerAssistantPage() {
                       {formatHistoryWhen(c.updatedAt)}
                     </p>
                   </button>
-                  <div className="mt-0.5 flex shrink-0 flex-col gap-0.5 opacity-90 group-hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                  <div className="mt-0.5 flex shrink-0 flex-col gap-0.5 opacity-100">
                     <button
                       type="button"
                       className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       aria-label="Rename conversation"
-                      onClick={() => handleRename(c)}
+                      onClick={() => openRename(c)}
                     >
                       <Pencil className="size-3.5" />
                     </button>
@@ -397,7 +430,7 @@ function SeekerAssistantPage() {
                       type="button"
                       className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                       aria-label="Delete conversation"
-                      onClick={() => handleDelete(c)}
+                      onClick={() => setDeleteTarget(c)}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -409,8 +442,8 @@ function SeekerAssistantPage() {
         </div>
       </aside>
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f8faf9]">
-        <header className="shrink-0 border-b border-border/80 bg-white px-4 py-4 sm:px-6 sm:py-5">
+      <section className={AI_CHAT_PANEL}>
+        <header className="shrink-0 border-b border-border/80 bg-card px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -436,7 +469,7 @@ function SeekerAssistantPage() {
           </div>
         </header>
 
-        <section className="flex min-h-0 flex-1 animate-fade-up flex-col overflow-hidden bg-white">
+        <div className="flex min-h-0 flex-1 animate-fade-up flex-col overflow-hidden bg-background">
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
             {turns.length === 0 ? (
               <div className="flex h-full min-h-[18rem] flex-col items-center justify-center text-center">
@@ -457,7 +490,7 @@ function SeekerAssistantPage() {
                       type="button"
                       disabled={busy}
                       onClick={() => void submit(starter)}
-                      className="rounded-xl border border-border bg-[#f8faf9] px-3.5 py-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-signal/40 hover:bg-signal-soft hover:text-signal disabled:opacity-50"
+                      className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-signal/40 hover:bg-signal-soft hover:text-signal disabled:opacity-50"
                     >
                       {starter}
                     </button>
@@ -550,6 +583,7 @@ function SeekerAssistantPage() {
                               <AssistantMessage
                                 result={turn.result}
                                 busy={busy}
+                                memoryDebug={Boolean(memoryDebug)}
                                 onRetry={() => void submit(turn.question, { retryTurnId: turn.id })}
                                 onConfirmApply={(jobId) => {
                                   // Show job title in chat — never the UUID. Identity travels via
@@ -579,7 +613,7 @@ function SeekerAssistantPage() {
             <div ref={bottomRef} />
           </div>
 
-          <div className="shrink-0 border-t border-border/80 bg-[#f8faf9] px-4 py-3 sm:px-6">
+          <div className={AI_CHAT_COMPOSER_BAR}>
             {formError && (
               <p className="mb-2 text-center text-sm text-destructive" role="alert">
                 {formError}
@@ -617,7 +651,7 @@ function SeekerAssistantPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void submit(s)}
-                    className="shrink-0 rounded-full border border-border bg-white px-3 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-signal/40 hover:bg-signal-soft disabled:opacity-50"
+                    className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-signal/40 hover:bg-signal-soft disabled:opacity-50"
                   >
                     {s}
                   </button>
@@ -625,7 +659,7 @@ function SeekerAssistantPage() {
               </div>
             ) : null}
             <form
-              className="mx-auto flex max-w-3xl items-center gap-2 rounded-2xl border border-border bg-white p-1.5 shadow-xs transition-shadow focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/15"
+              className="mx-auto flex max-w-3xl items-center gap-2 rounded-2xl border border-border bg-card p-1.5 shadow-xs transition-shadow focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/15"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submit(question);
@@ -683,8 +717,60 @@ function SeekerAssistantPage() {
               server memory and this browser&apos;s chat History.
             </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
+
+      <Dialog
+        open={renameTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setRenameTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename conversation</DialogTitle>
+          </DialogHeader>
+          <Input
+            value={renameDraft}
+            onChange={(e) => setRenameDraft(e.target.value)}
+            aria-label="Conversation title"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                confirmRename();
+              }
+            }}
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="signal" onClick={confirmRename}>
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={deleteTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the chat from this browser only. Server memory is unchanged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -694,11 +780,13 @@ function AssistantMessage({
   onRetry,
   onConfirmApply,
   busy,
+  memoryDebug,
 }: {
   result: AskJobAssistantResult;
   onRetry: () => void;
   onConfirmApply?: (jobId: string) => void;
   busy?: boolean;
+  memoryDebug?: boolean;
 }) {
   if (!result.ok) {
     return (
@@ -724,6 +812,34 @@ function AssistantMessage({
       <div className="rounded-2xl rounded-tl-md border bg-muted/30 px-4 py-3">
         <AssistantMarkdown text={result.answer} />
       </div>
+
+      {memoryDebug && (result.semanticRecall || result.memoryMetrics) ? (
+        <div className="rounded-xl border border-dashed border-muted-foreground/40 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+          <p className="font-medium text-foreground">Memory used this turn</p>
+          {result.semanticRecall ? (
+            <p>
+              {result.semanticRecall.count} fact
+              {result.semanticRecall.count === 1 ? "" : "s"}
+              {result.semanticRecall.kinds.length
+                ? ` · ${result.semanticRecall.kinds.join(", ")}`
+                : ""}
+            </p>
+          ) : null}
+          {result.memoryMetrics ? (
+            <p className="mt-1 tabular-nums">
+              Counters (no PII): upserted {result.memoryMetrics.upserted} · superseded{" "}
+              {result.memoryMetrics.superseded} · expired {result.memoryMetrics.expiredFiltered} ·
+              compact {result.memoryMetrics.compactRuns} · deleted {result.memoryMetrics.factsDeleted}{" "}
+              · touched {result.memoryMetrics.touchedOnRecall}
+            </p>
+          ) : null}
+          {result.semanticRecall?.preview ? (
+            <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-snug">
+              {result.semanticRecall.preview}
+            </pre>
+          ) : null}
+        </div>
+      ) : null}
 
       {result.pendingApply && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-signal/30 bg-signal/5 px-4 py-3">

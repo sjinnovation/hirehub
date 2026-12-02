@@ -42,15 +42,20 @@ export function ErrorState({
   title = "Something went wrong",
   description = "We couldn't load this right now. Please try again.",
   onRetry,
+  className,
 }: {
   title?: string;
   description?: string;
   onRetry?: () => void;
+  className?: string;
 }) {
   return (
     <div
       role="alert"
-      className="flex animate-fade-up flex-col items-center rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-12 text-center"
+      className={cn(
+        "flex animate-fade-up flex-col items-center rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-12 text-center",
+        className,
+      )}
     >
       <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-destructive/10 bg-card text-destructive shadow-card">
         <AlertTriangle className="size-5" />

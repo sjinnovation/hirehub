@@ -13,9 +13,13 @@ import {
 } from "@/lib/ai/memory/fact-extract";
 import {
   MEMORY_WRITE_POLICY,
+  ageDecayMultiplier,
   isAllowedSemanticKind,
+  isSemanticMemoryExpired,
+  isSingletonSemanticKind,
   type SemanticMemoryKind,
 } from "@/lib/ai/memory/memory-write-policy";
+import { bumpMemoryMetric } from "@/lib/ai/memory/memory-metrics";
 
 export type RecalledSemanticMemory = {
   id: string;
@@ -23,6 +27,14 @@ export type RecalledSemanticMemory = {
   content: string;
   similarity: number;
   score: number;
+  lastSeenAt: string;
+};
+
+export type ListedSemanticMemory = {
+  id: string;
+  kind: string;
+  content: string;
+  importance: number;
   lastSeenAt: string;
 };
 
@@ -40,6 +52,8 @@ export type SemanticMemoryStore = {
     topK?: number;
     queryEmbedding?: number[];
   }): Promise<RecalledSemanticMemory[]>;
+  listForUser(userId: string, limit?: number): Promise<ListedSemanticMemory[]>;
+  deleteFact(args: { userId: string; id: string }): Promise<{ ok: boolean; deleted: number }>;
   deleteAllForUser(userId: string): Promise<{ ok: boolean; deleted: number }>;
 };
 
@@ -168,6 +182,16 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
       if (!scrubbed) return { ok: false, reason: "empty" };
       const hash = contentHash(kind, scrubbed);
       const key = `${userId}::${kind}::${hash}`;
+      if (isSingletonSemanticKind(kind)) {
+        let superseded = 0;
+        for (const [k, row] of rows) {
+          if (row.userId === userId && row.kind === kind && k !== key) {
+            rows.delete(k);
+            superseded++;
+          }
+        }
+        if (superseded) bumpMemoryMetric("superseded", superseded);
+      }
       const emb = embedding ?? unitVector(GTE_EMBEDDING_DIMENSIONS, scrubbed.length);
       const existing = rows.get(key);
       const id = existing?.id ?? crypto.randomUUID();
@@ -181,17 +205,24 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
         importance,
         lastSeenAt: new Date().toISOString(),
       });
+      bumpMemoryMetric("upserted");
       return { ok: true, id };
     },
     async recall({ userId, query, topK = MEMORY_WRITE_POLICY.recallTopK, queryEmbedding }) {
       const q = queryEmbedding ?? unitVector(GTE_EMBEDDING_DIMENSIONS, query.length);
+      const nowMs = Date.now();
       const scored: RecalledSemanticMemory[] = [];
       for (const row of rows.values()) {
         if (row.userId !== userId) continue;
+        if (isSemanticMemoryExpired(row.lastSeenAt, nowMs)) {
+          bumpMemoryMetric("expiredFiltered");
+          continue;
+        }
         let dot = 0;
         for (let i = 0; i < q.length; i++) dot += q[i]! * (row.embedding[i] ?? 0);
         const similarity = Math.max(0, Math.min(1, dot));
-        const score = similarity * 0.75 + row.importance * 0.25;
+        const decay = ageDecayMultiplier(row.lastSeenAt, nowMs);
+        const score = (similarity * 0.75 + row.importance * 0.25) * decay;
         scored.push({
           id: row.id,
           kind: row.kind,
@@ -201,7 +232,43 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
           lastSeenAt: row.lastSeenAt,
         });
       }
-      return scored.sort((a, b) => b.score - a.score).slice(0, topK);
+      const top = scored.sort((a, b) => b.score - a.score).slice(0, topK);
+      const nowIso = new Date().toISOString();
+      for (const hit of top) {
+        for (const row of rows.values()) {
+          if (row.id === hit.id) {
+            row.lastSeenAt = nowIso;
+            bumpMemoryMetric("touchedOnRecall");
+            break;
+          }
+        }
+      }
+      return top;
+    },
+    async listForUser(userId, limit = 50) {
+      const nowMs = Date.now();
+      return [...rows.values()]
+        .filter((r) => r.userId === userId && !isSemanticMemoryExpired(r.lastSeenAt, nowMs))
+        .sort((a, b) => Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt))
+        .slice(0, Math.max(1, Math.min(limit, 100)))
+        .map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          content: r.content,
+          importance: r.importance,
+          lastSeenAt: r.lastSeenAt,
+        }));
+    },
+    async deleteFact({ userId, id }) {
+      let deleted = 0;
+      for (const [k, row] of rows) {
+        if (row.userId === userId && row.id === id) {
+          rows.delete(k);
+          deleted++;
+        }
+      }
+      if (deleted) bumpMemoryMetric("factsDeleted", deleted);
+      return { ok: true, deleted };
     },
     async deleteAllForUser(userId) {
       let deleted = 0;
@@ -211,6 +278,7 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
           deleted++;
         }
       }
+      if (deleted) bumpMemoryMetric("factsDeleted", deleted);
       return { ok: true, deleted };
     },
   };
@@ -232,6 +300,23 @@ export function createSupabaseSemanticStore(
       if (!emb) return { ok: false, reason: "embed_failed" };
 
       const now = new Date().toISOString();
+      if (isSingletonSemanticKind(kind)) {
+        const { data: removed, error: delError } = await db
+          .from("agent_semantic_memories")
+          .delete()
+          .eq("user_id", userId)
+          .eq("kind", kind)
+          .neq("content_hash", hash)
+          .select("id");
+        if (delError) {
+          const msg = `${delError.message ?? ""}`.toLowerCase();
+          if (/does not exist|pgrst205|42p01/.test(msg)) return { ok: false, reason: "missing_table" };
+          return { ok: false, reason: "unavailable" };
+        }
+        if (Array.isArray(removed) && removed.length) {
+          bumpMemoryMetric("superseded", removed.length);
+        }
+      }
       const { data, error } = await db
         .from("agent_semantic_memories")
         .upsert(
@@ -255,6 +340,7 @@ export function createSupabaseSemanticStore(
         if (/does not exist|pgrst205|42p01/.test(msg)) return { ok: false, reason: "missing_table" };
         return { ok: false, reason: "unavailable" };
       }
+      bumpMemoryMetric("upserted");
       return { ok: true, id: (data as { id?: string } | null)?.id };
     },
 
@@ -270,16 +356,77 @@ export function createSupabaseSemanticStore(
       });
 
       if (error || !Array.isArray(data)) return [];
-      return (data as Array<Record<string, unknown>>)
+      const nowMs = Date.now();
+      const hits = (data as Array<Record<string, unknown>>)
         .filter((row) => Boolean(row.id))
+        .map((row) => {
+          const lastSeenAt = String(row.last_seen_at ?? "");
+          const similarity = Number(row.similarity ?? 0);
+          const base = Number(row.score ?? row.similarity ?? 0);
+          const decay = ageDecayMultiplier(lastSeenAt, nowMs);
+          return {
+            id: String(row.id),
+            kind: String(row.kind ?? ""),
+            content: String(row.content ?? ""),
+            similarity,
+            score: base * decay,
+            lastSeenAt,
+          };
+        })
+        .filter((row) => {
+          if (isSemanticMemoryExpired(row.lastSeenAt, nowMs)) {
+            bumpMemoryMetric("expiredFiltered");
+            return false;
+          }
+          return true;
+        });
+
+      const nowIso = new Date().toISOString();
+      const ids = hits.map((h) => h.id).filter(Boolean);
+      if (ids.length) {
+        await db
+          .from("agent_semantic_memories")
+          .update({ last_seen_at: nowIso, updated_at: nowIso })
+          .eq("user_id", userId)
+          .in("id", ids);
+        bumpMemoryMetric("touchedOnRecall", ids.length);
+      }
+      return hits;
+    },
+
+    async listForUser(userId, limit = 50) {
+      if (!userId.trim()) return [];
+      const { data, error } = await db
+        .from("agent_semantic_memories")
+        .select("id, kind, content, importance, last_seen_at")
+        .eq("user_id", userId)
+        .order("last_seen_at", { ascending: false })
+        .limit(Math.max(1, Math.min(limit, 100)));
+      if (error || !Array.isArray(data)) return [];
+      const nowMs = Date.now();
+      return data
         .map((row) => ({
-          id: String(row.id),
-          kind: String(row.kind ?? ""),
-          content: String(row.content ?? ""),
-          similarity: Number(row.similarity ?? 0),
-          score: Number(row.score ?? row.similarity ?? 0),
-          lastSeenAt: String(row.last_seen_at ?? ""),
-        }));
+          id: String((row as { id?: string }).id ?? ""),
+          kind: String((row as { kind?: string }).kind ?? ""),
+          content: String((row as { content?: string }).content ?? ""),
+          importance: Number((row as { importance?: number }).importance ?? 0.5),
+          lastSeenAt: String((row as { last_seen_at?: string }).last_seen_at ?? ""),
+        }))
+        .filter((row) => row.id && !isSemanticMemoryExpired(row.lastSeenAt, nowMs));
+    },
+
+    async deleteFact({ userId, id }) {
+      if (!userId.trim() || !id.trim()) return { ok: false, deleted: 0 };
+      const { data, error } = await db
+        .from("agent_semantic_memories")
+        .delete()
+        .eq("user_id", userId)
+        .eq("id", id)
+        .select("id");
+      if (error) return { ok: false, deleted: 0 };
+      const deleted = Array.isArray(data) ? data.length : 0;
+      if (deleted) bumpMemoryMetric("factsDeleted", deleted);
+      return { ok: true, deleted };
     },
 
     async deleteAllForUser(userId) {
@@ -289,7 +436,9 @@ export function createSupabaseSemanticStore(
         .eq("user_id", userId)
         .select("id");
       if (error) return { ok: false, deleted: 0 };
-      return { ok: true, deleted: Array.isArray(data) ? data.length : 0 };
+      const deleted = Array.isArray(data) ? data.length : 0;
+      if (deleted) bumpMemoryMetric("factsDeleted", deleted);
+      return { ok: true, deleted };
     },
   };
 }

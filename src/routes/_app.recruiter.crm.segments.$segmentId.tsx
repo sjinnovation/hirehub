@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, UserMinus, UserPlus } from "lucide-react";
+import { ArrowLeft, Users, UserMinus, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CardSkeleton, EmptyState, ErrorState, PageHeader } from "@/components/feedback/States";
@@ -192,7 +192,12 @@ function CrmSegmentDetailPage() {
                 {allContacts.isLoading ? (
                   <CardSkeleton rows={2} />
                 ) : addCandidates.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">All your contacts are already in this segment.</p>
+                  <EmptyState
+                    icon={Users}
+                    title="No contacts to add"
+                    description="All your contacts are already in this segment."
+                    className="border-0 bg-transparent px-3 py-6 shadow-none"
+                  />
                 ) : (
                   <ul className="max-h-48 space-y-2 overflow-y-auto">
                     {addCandidates.map((c) => (

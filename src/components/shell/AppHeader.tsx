@@ -83,6 +83,15 @@ function UserMenu({ user }: { user: SessionUser }) {
   );
 }
 
+function isMacShortcutPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const uaData = (
+    navigator as Navigator & { userAgentData?: { platform?: string } }
+  ).userAgentData;
+  if (uaData?.platform) return /mac/i.test(uaData.platform);
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
+
 function HeaderSearch({ user }: { user: SessionUser }) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -95,13 +104,20 @@ function HeaderSearch({ user }: { user: SessionUser }) {
     },
   });
   const [query, setQuery] = useState("");
+  const [shortcutLabel, setShortcutLabel] = useState("Ctrl+K");
 
   useEffect(() => {
-    const onJobsSearchPage =
+    setShortcutLabel(isMacShortcutPlatform() ? "⌘K" : "Ctrl+K");
+  }, []);
+
+  useEffect(() => {
+    const onSearchSyncPage =
       /^\/seeker\/jobs\/?$/.test(pathname) ||
       /^\/recruiter\/jobs\/?$/.test(pathname) ||
+      /^\/recruiter\/crm/.test(pathname) ||
+      /^\/recruiter\/applicants\/?$/.test(pathname) ||
       /^\/admin\/jobs\/?$/.test(pathname);
-    if (!onJobsSearchPage) return;
+    if (!onSearchSyncPage) return;
     setQuery((current) => (current === searchQ || current.trim() === searchQ ? current : searchQ));
   }, [pathname, searchQ]);
 
@@ -118,7 +134,7 @@ function HeaderSearch({ user }: { user: SessionUser }) {
 
   const runSearch = (event?: FormEvent) => {
     event?.preventDefault();
-    const target = headerSearchTarget(user.role, query);
+    const target = headerSearchTarget(user.role, query, pathname);
     if (target.to === "/recruiter/jobs") {
       void navigate({
         to: "/recruiter/jobs",
@@ -131,6 +147,18 @@ function HeaderSearch({ user }: { user: SessionUser }) {
             ...("q" in target.search && target.search.q !== undefined ? { q: target.search.q } : {}),
           };
         },
+      });
+      return;
+    }
+    if (target.to === "/recruiter/applicants") {
+      void navigate({
+        to: "/recruiter/applicants",
+        search: (prev) => ({
+          ...prev,
+          ...("q" in target.search && target.search.q !== undefined
+            ? { q: target.search.q }
+            : { q: undefined }),
+        }),
       });
       return;
     }
@@ -154,7 +182,7 @@ function HeaderSearch({ user }: { user: SessionUser }) {
         ref={inputRef}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={headerSearchPlaceholder(user.role)}
+        placeholder={headerSearchPlaceholder(user.role, pathname)}
         className="h-10 w-full rounded-lg border border-signal/15 bg-card pl-10 pr-16 text-sm shadow-xs outline-none transition placeholder:text-muted-foreground focus:border-signal focus:ring-4 focus:ring-signal/15"
         autoComplete="off"
         enterKeyHint="search"
@@ -165,7 +193,7 @@ function HeaderSearch({ user }: { user: SessionUser }) {
         title="Search"
         className="absolute right-1.5 top-1/2 hidden h-7 -translate-y-1/2 items-center rounded border border-signal/20 bg-signal-soft px-1.5 font-mono text-[10px] text-signal transition-colors hover:border-signal/40 hover:bg-signal/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40 sm:inline-flex"
       >
-        ⌘K
+        {shortcutLabel}
       </button>
     </form>
   );

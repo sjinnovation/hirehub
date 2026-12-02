@@ -84,17 +84,21 @@ HireHub remembers across sessions via durable **Path B** (`agent_sessions`) plus
 |--------|--------------------:|-----------------------:|
 | Clarifying signals | 2 | 1 |
 | Personalization lift | — | **50%** fewer clarify signals |
-| Context tokens (session blob) | 412 | 251 (**39.1%↓**) |
-| Fact fidelity after compact | — | **pass** (4/4 key facts kept) |
-| Ideal-term overlap (role/skills/location) | 0.00 | 0.24 |
+| Context tokens (session blob) | 519 | 277 (**46.6%↓**) |
+| Fact fidelity after compact | — | **pass** (3/3 dropped-turn facts) |
+| Ideal-term overlap (role/skills/location) | 0.00 | 0.13 |
+| Location replace (Dhaka→Chittagong) | — | **pass** |
+| Forget clears recall | — | **pass** (measured deletes) |
 
-Reproduce:
+Reproduce (real modules — `compaction.ts` / `fact-extract.ts` / semantic + episodic stores via `node --import tsx`):
 
 ```sh
-npm run a4:memory-eval      # writes scripts/rag/out/a4-memory-eval.json + prints this table
+npm run a4:memory-eval      # writes scripts/rag/out/a4-memory-eval.json + .md table; exits 1 on gate fail
 npm run a4:recall-trace     # Session1 → Session2 cold vs warm side-by-side JSON
 npm test -- src/test/a4-memory-layer.test.ts
 ```
+
+Artifacts: `scripts/rag/out/a4-memory-eval.json` · `scripts/rag/out/a4-memory-eval.md`
 
 Write-up: [`docs/ASSESSMENT_4_SUBMISSION.md`](docs/ASSESSMENT_4_SUBMISSION.md). Decision Log: [`docs/ASSESSMENT_4_DECISION_LOG.md`](docs/ASSESSMENT_4_DECISION_LOG.md). Related notes: [`docs/ASSESSMENT_4_PHASE3_COMPACTION.md`](docs/ASSESSMENT_4_PHASE3_COMPACTION.md), [`docs/ASSESSMENT_4_PHASE4_GOVERNANCE.md`](docs/ASSESSMENT_4_PHASE4_GOVERNANCE.md).
 

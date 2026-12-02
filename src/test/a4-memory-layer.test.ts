@@ -6,12 +6,18 @@ import { describe, expect, it } from "vitest";
 import { redactPii } from "@/lib/ai/guardrails/pii";
 import {
   compactAgentSessionPayload,
+  droppedTurnFidelityCheck,
   estimatePayloadTokens,
+  extractDroppedTurnFacts,
   fidelityCheck,
   extractFidelityFacts,
 } from "@/lib/ai/memory/compaction";
 import { extractSemanticFactsFromText } from "@/lib/ai/memory/fact-extract";
 import { MEMORY_WRITE_POLICY } from "@/lib/ai/memory/memory-write-policy";
+import {
+  getMemoryMetricSnapshot,
+  resetMemoryMetrics,
+} from "@/lib/ai/memory/memory-metrics";
 import { createInMemoryEpisodicStore } from "@/lib/ai/memory/episodic-memory";
 import {
   createInMemorySemanticStore,
@@ -51,6 +57,71 @@ describe("A4 write policy + fact extract", () => {
     expect(facts.some((f) => f.kind === "location" && /dhaka/i.test(f.content))).toBe(true);
     expect(facts.some((f) => f.kind === "skill")).toBe(true);
     expect(facts.some((f) => f.kind === "target_role" || f.kind === "preference")).toBe(true);
+  });
+
+  it("extracts relocated location and switching target role", () => {
+    const moved = extractSemanticFactsFromText("I moved to Chittagong last month.");
+    expect(moved.some((f) => f.kind === "location" && /chittagong/i.test(f.content))).toBe(true);
+    const switched = extractSemanticFactsFromText("I am switching to backend engineer roles.");
+    expect(switched.some((f) => f.kind === "target_role" && /backend/i.test(f.content))).toBe(
+      true,
+    );
+  });
+
+  it("golden table: location moves and role focus phrases", () => {
+    const cases: Array<{
+      input: string;
+      kind: "location" | "target_role";
+      match: RegExp;
+    }> = [
+      { input: "I've relocated to Sylhet this year.", kind: "location", match: /sylhet/i },
+      { input: "I am now based in Rajshahi.", kind: "location", match: /rajshahi/i },
+      { input: "I am focusing on backend work.", kind: "target_role", match: /backend/i },
+      { input: "I've been preferring a data role lately.", kind: "target_role", match: /data/i },
+    ];
+    for (const c of cases) {
+      const facts = extractSemanticFactsFromText(c.input);
+      expect(
+        facts.some((f) => f.kind === c.kind && c.match.test(f.content)),
+        `expected ${c.kind} from: ${c.input}`,
+      ).toBe(true);
+    }
+  });
+
+  it("recruiter_rubric extracts for recruiter role only, then singleton upsert replaces", async () => {
+    const text = "Screening criteria: Must have TypeScript and system design";
+    const asSeeker = extractSemanticFactsFromText(text, { role: "seeker" });
+    expect(asSeeker.some((f) => f.kind === "recruiter_rubric")).toBe(false);
+
+    const asRecruiter = extractSemanticFactsFromText(text, { role: "recruiter" });
+    expect(asRecruiter.some((f) => f.kind === "recruiter_rubric")).toBe(true);
+
+    const store = createInMemorySemanticStore();
+    const userId = "rubric-extract-user";
+    const first = extractSemanticFactsFromText("Candidates must have React experience", {
+      role: "recruiter",
+    }).find((f) => f.kind === "recruiter_rubric");
+    const second = extractSemanticFactsFromText("Candidates must have GraphQL experience", {
+      role: "recruiter",
+    }).find((f) => f.kind === "recruiter_rubric");
+    expect(first && second).toBeTruthy();
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: first!.content,
+      embedding: (await fakeEmbed([first!.content]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: second!.content,
+      embedding: (await fakeEmbed([second!.content]))[0],
+    });
+    const rows = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "recruiter_rubric",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.content).toMatch(/graphql/i);
   });
 
   it("redacts PII before semantic content is considered durable", () => {
@@ -233,6 +304,158 @@ describe("A4 semantic recall session1 → session2", () => {
     expect(await episodic.listRecent("ep-user")).toHaveLength(0);
     expect(await episodic.listRecent("ep-other")).toHaveLength(1);
   });
+
+  it("singleton location: Chittagong replaces Dhaka (does not sit beside it)", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "user-replace-loc";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Chittagong",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Chittagong"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "skill",
+      content: "React",
+      importance: 0.85,
+      embedding: (await fakeEmbed(["React"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "skill",
+      content: "TypeScript",
+      importance: 0.85,
+      embedding: (await fakeEmbed(["TypeScript"]))[0],
+    });
+    const locations = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "location",
+    );
+    expect(locations).toHaveLength(1);
+    expect(locations[0]?.content).toMatch(/chittagong/i);
+    const skills = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "skill",
+    );
+    expect(skills).toHaveLength(2);
+  });
+
+  it("listForUser and deleteFact isolate by user", async () => {
+    const store = createInMemorySemanticStore();
+    await store.upsertFact({
+      userId: "list-a",
+      kind: "skill",
+      content: "React",
+      embedding: (await fakeEmbed(["React"]))[0],
+    });
+    await store.upsertFact({
+      userId: "list-b",
+      kind: "skill",
+      content: "Go",
+      embedding: (await fakeEmbed(["Go"]))[0],
+    });
+    const listed = await store.listForUser("list-a");
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.content).toMatch(/react/i);
+    const id = listed[0]!.id;
+    await store.deleteFact({ userId: "list-a", id });
+    expect(await store.listForUser("list-a")).toHaveLength(0);
+    expect(await store.listForUser("list-b")).toHaveLength(1);
+  });
+
+  it("recruiter_rubric singleton replaces prior rubric", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "rubric-user";
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: "Must have React",
+      embedding: (await fakeEmbed(["Must have React"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: "Must have TypeScript",
+      embedding: (await fakeEmbed(["Must have TypeScript"]))[0],
+    });
+    const rows = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "recruiter_rubric",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.content).toMatch(/typescript/i);
+  });
+
+  it("bumps non-PII memory counters on upsert and singleton replace", async () => {
+    resetMemoryMetrics();
+    const store = createInMemorySemanticStore();
+    const userId = "metrics-user";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Chittagong",
+      embedding: (await fakeEmbed(["Chittagong"]))[0],
+    });
+    const snap = getMemoryMetricSnapshot();
+    expect(snap.upserted).toBeGreaterThanOrEqual(2);
+    expect(snap.superseded).toBeGreaterThanOrEqual(1);
+    expect(Object.values(snap).every((n) => typeof n === "number" && n >= 0)).toBe(true);
+  });
+
+  it("touch-on-recall refreshes last_seen_at", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "touch-user";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    const key = [...store._rows.keys()].find((k) => k.startsWith(`${userId}::location::`))!;
+    const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    store._rows.get(key)!.lastSeenAt = old;
+    await store.recall({
+      userId,
+      query: "jobs Dhaka",
+      queryEmbedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    expect(Date.parse(store._rows.get(key)!.lastSeenAt)).toBeGreaterThan(Date.parse(old));
+  });
+
+  it("expired semantic memories are filtered from recall", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "user-ttl";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    const key = [...store._rows.keys()].find((k) => k.startsWith(`${userId}::location::`));
+    expect(key).toBeTruthy();
+    const row = store._rows.get(key!);
+    expect(row).toBeTruthy();
+    row!.lastSeenAt = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString();
+    const recalled = await store.recall({
+      userId,
+      query: "jobs in Dhaka",
+      queryEmbedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    expect(recalled).toHaveLength(0);
+  });
 });
 
 describe("A4 compaction + fidelity", () => {
@@ -262,6 +485,73 @@ describe("A4 compaction + fidelity", () => {
     expect(metrics.compacted).toBe(true);
     expect(metrics.afterTokens).toBeLessThan(beforeTokens);
     expect(fidelityCheck(beforeFacts, after).ok).toBe(true);
+  });
+
+  it("preserves facts that only existed in dropped turns via summary", () => {
+    const earlyUser = {
+      role: "user" as const,
+      text: "I am open to relocate to Sylhet. UNIQUE_FACT_SYLHET_OK noted.",
+      at: new Date(2026, 0, 1, 0, 0).toISOString(),
+    };
+    const filler = Array.from({ length: 14 }, (_, i) => ({
+      role: (i % 2 === 0 ? "assistant" : "user") as "user" | "assistant",
+      text: i % 2 === 0 ? `Ack turn ${i}` : `Later chat turn ${i} about weather`,
+      at: new Date(2026, 0, 1, 0, i + 1).toISOString(),
+    }));
+    const payload: AgentSessionMemoryPayload = {
+      v: 1,
+      turns: [earlyUser, ...filler],
+      skills: [],
+      preferences: { locations: [], remotePreferred: false, keywords: [] },
+      recentJobs: [],
+    };
+    const dropped = extractDroppedTurnFacts(payload.turns, 6);
+    expect(dropped.some((f) => /sylhet/i.test(f))).toBe(true);
+    expect(dropped.some((f) => /unique:sylhet_ok/i.test(f))).toBe(true);
+
+    const { payload: after, metrics } = compactAgentSessionPayload(payload, {
+      force: true,
+      keepTurns: 6,
+    });
+    expect(metrics.compacted).toBe(true);
+    expect(after.turns.some((t) => /UNIQUE_FACT_SYLHET_OK/i.test(t.text))).toBe(false);
+    expect(after.skills).toHaveLength(0);
+    expect(after.preferences.locations).toHaveLength(0);
+    const check = droppedTurnFidelityCheck(payload, after, 6);
+    expect(check.checked.length).toBeGreaterThan(0);
+    expect(check.ok).toBe(true);
+    expect(after.summary?.toLowerCase()).toMatch(/sylhet/);
+  });
+
+  it("dropped-turn fidelity fails when summary omits the fact", () => {
+    const before: AgentSessionMemoryPayload = {
+      v: 1,
+      turns: [
+        {
+          role: "user",
+          text: "UNIQUE_FACT_MUST_KEEP please remember",
+          at: new Date(2026, 0, 1).toISOString(),
+        },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          role: (i % 2 === 0 ? "assistant" : "user") as "user" | "assistant",
+          text: `noise ${i}`,
+          at: new Date(2026, 0, 1, 0, i + 1).toISOString(),
+        })),
+      ],
+      skills: ["React"],
+      preferences: { locations: ["Dhaka"], remotePreferred: false, keywords: [] },
+      recentJobs: [],
+    };
+    const after: AgentSessionMemoryPayload = {
+      ...before,
+      summary: "Skills: React. Locations: Dhaka",
+      turns: before.turns.slice(-6),
+    };
+    // Soft structured fidelity would still pass — dropped-turn check must fail.
+    expect(fidelityCheck(extractFidelityFacts(before), after).ok).toBe(true);
+    const hard = droppedTurnFidelityCheck(before, after, 6);
+    expect(hard.checked.some((f) => /unique:must_keep/i.test(f))).toBe(true);
+    expect(hard.ok).toBe(false);
   });
 
   it("parseAgentSessionPayload re-redacts summary on read", () => {

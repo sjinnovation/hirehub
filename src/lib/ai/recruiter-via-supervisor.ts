@@ -16,6 +16,8 @@ import {
   type SupervisedAskResult,
 } from "@/lib/ai/agents/supervisor";
 import type { DraftOutreachResult, ShortlistResult } from "@/lib/ai/agents/recruiter";
+import { withDurableAgentMemory } from "@/lib/ai/memory/durable-agent-memory";
+import { createServerAgentMemory } from "@/lib/ai/memory/server-memory";
 import { createSupervisorMemoryLayer } from "@/lib/ai/memory/supervisor-memory-layer";
 
 export type RecruiterAgentRequest =
@@ -24,6 +26,7 @@ export type RecruiterAgentRequest =
       applicationId: string;
       status?: RecruiterShortlistStatus;
       confirm: boolean;
+      conversationId?: string;
     }
   | {
       action: "draft_outreach";
@@ -33,6 +36,7 @@ export type RecruiterAgentRequest =
       segmentId?: string;
       confirmSend?: boolean;
       draftKind?: "outreach" | "offer";
+      conversationId?: string;
     }
   | {
       action: "supervised";
@@ -40,6 +44,7 @@ export type RecruiterAgentRequest =
       applicationId?: string;
       jobId?: string;
       confirm?: boolean;
+      conversationId?: string;
     };
 
 export type RecruiterAgentResponse =
@@ -167,67 +172,78 @@ export async function invokeRecruiterAgentViaSupervisor(
   };
 
   const memoryLayer = createSupervisorMemoryLayer({ supabase: ctx.supabase });
+  const memory = createServerAgentMemory({ isolated: true });
+  const conversationId =
+    (typeof data.conversationId === "string" && data.conversationId.trim()) || "recruiter-agent";
 
-  const supervised = await runSupervisor(
-    {
-      question: questionForRequest(data),
-      recruiterDirective: requestToDirective(data),
-      recruiterApplicationId: data.action === "supervised" ? data.applicationId : undefined,
-      recruiterJobId: data.action === "supervised" ? data.jobId : undefined,
-      confirmRecruiter: data.action === "supervised" ? data.confirm : undefined,
-    },
-    {
-      role: ctx.role,
-      userId: ctx.userId,
-      conversationId: "recruiter-agent",
-      memoryLayer,
-      listLiveJobs: async () => ({ ok: true, jobs: [] }),
-      retrieveCorpus: async () => ({ ok: true, matches: [] }),
-      runRecruiterAgent,
-      runLegacyPipeline: async (legacyInput) => {
-        // Fallback Q&A still goes through ownership-gated applicant tools (never a generic dump).
-        const qa = await runRecruiterSpecialistFromSupervisor(
-          {
-            kind: "applicant_qa",
-            confirm: false,
-            question: legacyInput.question,
-            applicationId: data.action === "supervised" ? data.applicationId : undefined,
-            jobId: data.action === "supervised" ? data.jobId : undefined,
+  const { result: supervised } = await withDurableAgentMemory({
+    memory,
+    userId: ctx.userId,
+    conversationId,
+    supabase: ctx.supabase,
+    run: () =>
+      runSupervisor(
+        {
+          question: questionForRequest(data),
+          recruiterDirective: requestToDirective(data),
+          recruiterApplicationId: data.action === "supervised" ? data.applicationId : undefined,
+          recruiterJobId: data.action === "supervised" ? data.jobId : undefined,
+          confirmRecruiter: data.action === "supervised" ? data.confirm : undefined,
+        },
+        {
+          role: ctx.role,
+          userId: ctx.userId,
+          conversationId,
+          memory,
+          memoryLayer,
+          listLiveJobs: async () => ({ ok: true, jobs: [] }),
+          retrieveCorpus: async () => ({ ok: true, matches: [] }),
+          runRecruiterAgent,
+          runLegacyPipeline: async (legacyInput) => {
+            // Fallback Q&A still goes through ownership-gated applicant tools (never a generic dump).
+            const qa = await runRecruiterSpecialistFromSupervisor(
+              {
+                kind: "applicant_qa",
+                confirm: false,
+                question: legacyInput.question,
+                applicationId: data.action === "supervised" ? data.applicationId : undefined,
+                jobId: data.action === "supervised" ? data.jobId : undefined,
+              },
+              {
+                supabase: ctx.supabase,
+                callerId: ctx.userId,
+                callerRole: ctx.role,
+              },
+            );
+            if (qa.ok && "message" in qa) {
+              return {
+                ok: true as const,
+                answer: qa.message,
+                insufficientContext: false,
+                ragAvailable: false,
+                liveJobsAvailable: false,
+                soughtLiveJobs: false,
+                corpusCitations: [],
+                liveCitations: [],
+                model: "recruiter-applicant-qa",
+              };
+            }
+            return {
+              ok: true as const,
+              answer:
+                "I only act on jobs you own. Try: list my jobs · ask about skills or experience for your applicants · shortlist from a job title · draft outreach for this job. Shortlist always needs confirm; emails are never sent from this page.",
+              insufficientContext: false,
+              ragAvailable: false,
+              liveJobsAvailable: false,
+              soughtLiveJobs: false,
+              corpusCitations: [],
+              liveCitations: [],
+              model: "recruiter-supervisor",
+            };
           },
-          {
-            supabase: ctx.supabase,
-            callerId: ctx.userId,
-            callerRole: ctx.role,
-          },
-        );
-        if (qa.ok && "message" in qa) {
-          return {
-            ok: true as const,
-            answer: qa.message,
-            insufficientContext: false,
-            ragAvailable: false,
-            liveJobsAvailable: false,
-            soughtLiveJobs: false,
-            corpusCitations: [],
-            liveCitations: [],
-            model: "recruiter-applicant-qa",
-          };
-        }
-        return {
-          ok: true as const,
-          answer:
-            "I only act on jobs you own. Try: list my jobs · ask about skills or experience for your applicants · shortlist from a job title · draft outreach for this job. Shortlist always needs confirm; emails are never sent from this page.",
-          insufficientContext: false,
-          ragAvailable: false,
-          liveJobsAvailable: false,
-          soughtLiveJobs: false,
-          corpusCitations: [],
-          liveCitations: [],
-          model: "recruiter-supervisor",
-        };
-      },
-    },
-  );
+        },
+      ),
+  });
 
   if (data.action === "supervised") {
     return supervised;

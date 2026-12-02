@@ -115,9 +115,10 @@ Reproducible offline harness (also surfaced in README — brief item 5):
 |--------|--------------------:|-----------------------:|
 | Clarifying signals | 2 | 1 |
 | Personalization lift | — | **50%** fewer clarify signals |
-| Context tokens (session blob) | 412 | 251 (**39.1%↓**) |
-| Fact fidelity after compact | — | **pass** (4/4) |
-| Ideal-term overlap | 0.00 | 0.24 |
+| Context tokens (session blob) | 519 | 277 (**46.6%↓**) |
+| Fact fidelity after compact | — | **pass** (3/3 dropped-turn facts) |
+| Ideal-term overlap | 0.00 | 0.13 |
+| Location replace / forget measured | — | **pass** |
 
 ```sh
 npm run a4:memory-eval
@@ -164,5 +165,3 @@ npm run a4:recall-trace
 ```
 
 Live: open https://hirehub-dev.vercel.app/ as Job Seeker — Session1 learn → Session2 recall → Forget me → cold start.
-
-**Delivery summary:** Finished Memory Layer on **public** HireHub — Path B + episodic + semantic recall, compaction with fidelity, forget-me governance, README before/after numbers, Decision Log, live seeker Session1→Session2→forget→cold proof with screenshots, `assessment-4` tag, and DCT demo pack.

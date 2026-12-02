@@ -117,17 +117,22 @@ function SavedJobsPage() {
                       </span>
                     )}
                   </div>
-                  <div className="mt-auto flex flex-wrap gap-2">
+                  <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {approved && job?.id ? (
-                      <Button size="sm" variant="outline" asChild>
+                      <Button size="sm" variant="signal" className="w-full sm:w-auto" asChild>
                         <Link to="/seeker/jobs/$jobId" params={{ jobId: job.id }}>
                           View & apply
                         </Link>
                       </Button>
-                    ) : null}
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        This listing is no longer open for new applications.
+                      </p>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="w-full sm:w-auto"
                       disabled={unsave.isPending}
                       onClick={() => unsave.mutate(row.id)}
                     >

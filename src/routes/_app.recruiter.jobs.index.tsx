@@ -215,7 +215,7 @@ function MyJobsPage() {
                   <Link
                     to="/recruiter/jobs/$jobId"
                     params={{ jobId: j.id }}
-                    className="min-w-0 flex-1 space-y-2 rounded-lg outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring lg:-m-2 lg:p-2"
+                    className="min-w-0 flex-1 space-y-2 rounded-lg outline-none transition-colors hover:bg-signal-soft/40 focus-visible:ring-2 focus-visible:ring-ring lg:-m-2 lg:p-2"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="min-w-0 flex-1 font-medium leading-snug text-foreground">
@@ -318,7 +318,7 @@ function MyJobsPage() {
           description={
             hasFilters
               ? "Try another title or status, or clear filters to see all listings."
-              : "Create your company if you have not yet, then post a role. The company stays pending until an admin approves it; the job also stays pending until approved."
+              : "Create your company if needed, then post a role. Company and job stay pending until an admin approves them."
           }
           action={
             hasFilters ? (

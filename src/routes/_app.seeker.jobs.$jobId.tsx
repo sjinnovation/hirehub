@@ -26,10 +26,7 @@ import {
   resolveJobDeadline,
   stripDeadlineMarker,
 } from "@/lib/job-fields";
-import {
-  PORTFOLIO_PERSISTENCE_NOTE,
-  validatePortfolioUrl,
-} from "@/lib/resume-upload";
+import { portfolioPersistenceAvailable, validatePortfolioUrl } from "@/lib/resume-upload";
 import { applyToJob } from "@/lib/apply-to-job";
 import { createSupabaseApplyToJobClient } from "@/lib/apply-to-job-supabase";
 import { useAuth } from "@/lib/auth";
@@ -443,8 +440,11 @@ function JobDetailPage() {
             <CardSkeleton rows={3} />
           ) : existingApp.data ? (
             <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground">You already applied to this role.</p>
-              <Button asChild variant="signal">
+              <p className="font-medium text-foreground">You already applied to this role.</p>
+              <p className="text-muted-foreground">
+                Track status and updates from your applications list.
+              </p>
+              <Button asChild variant="signal" className="w-full sm:w-auto">
                 <Link to="/seeker/applications/$applicationId" params={{ applicationId: existingApp.data.id }}>
                   View application
                 </Link>
@@ -538,21 +538,22 @@ function JobDetailPage() {
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="portfolio_url">Portfolio URL (optional)</Label>
-                <Input
-                  id="portfolio_url"
-                  placeholder="https://…"
-                  inputMode="url"
-                  {...form.register("portfolio_url")}
-                />
-                {form.formState.errors.portfolio_url && (
-                  <p className="text-xs text-destructive">{form.formState.errors.portfolio_url.message}</p>
-                )}
-                {!canPersist && (
-                  <p className="text-xs text-muted-foreground">{PORTFOLIO_PERSISTENCE_NOTE}</p>
-                )}
-              </div>
+              {portfolioPersistenceAvailable(canPersist) ? (
+                <div className="space-y-2">
+                  <Label htmlFor="portfolio_url">Portfolio URL (optional)</Label>
+                  <Input
+                    id="portfolio_url"
+                    placeholder="https://…"
+                    inputMode="url"
+                    {...form.register("portfolio_url")}
+                  />
+                  {form.formState.errors.portfolio_url && (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.portfolio_url.message}
+                    </p>
+                  )}
+                </div>
+              ) : null}
 
               {deadlineLabel && (
                 <p className="text-xs text-muted-foreground">Apply by {deadlineLabel}.</p>

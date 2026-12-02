@@ -2,8 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { CreateManualSegmentDialog } from "@/components/crm/CreateManualSegmentDialog";
 import { CrmContactDetailSheet } from "@/components/crm/CrmContactDetailSheet";
 import { CrmContactsTable } from "@/components/crm/CrmContactsTable";
@@ -31,7 +32,12 @@ import { createCrmContact, listCrmContacts } from "@/lib/crm/supabase-crm";
 import { softSyncCrmContactHubSpot } from "@/lib/crm/sync-contact.server";
 import type { CrmContact, CrmSegmentKind } from "@/lib/crm/types";
 
+const contactsSearchSchema = z.object({
+  q: z.string().optional(),
+});
+
 export const Route = createFileRoute("/_app/recruiter/crm/contacts")({
+  validateSearch: contactsSearchSchema,
   head: () => ({
     meta: [{ title: "CRM contacts — HireHub" }],
   }),
@@ -45,12 +51,17 @@ function CrmContactsPage() {
   const id = user?.id;
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const syncHubSpot = useServerFn(softSyncCrmContactHubSpot);
   const importApplicants = useServerFn(importApplicantsToCrm);
   const fetchPage = useServerFn(fetchCrmContactsPage);
   const setupResendTests = useServerFn(setupResendTestFixture);
 
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(search.q ?? "");
+
+  useEffect(() => {
+    setQuery(search.q ?? "");
+  }, [search.q]);
   const [skillFilter, setSkillFilter] = useState(ALL);
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [statusFilter, setStatusFilter] = useState(ALL);
@@ -452,7 +463,7 @@ function CrmContactsPage() {
         ) : pageContacts.length === 0 ? (
           <EmptyState icon={Users} title="No contacts" description="Add a contact or import from your applicants." />
         ) : (
-          <>
+          <div className="min-w-0 space-y-3">
             <CrmContactsTable
               contacts={pageContacts}
               sortBy={sortBy}
@@ -486,7 +497,7 @@ function CrmContactsPage() {
                 </Button>
               </div>
             </div>
-          </>
+          </div>
         )}
       </section>
 

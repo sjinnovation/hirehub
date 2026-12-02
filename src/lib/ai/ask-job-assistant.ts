@@ -9,7 +9,7 @@ import {
   runCheckApplicationStatusTool,
   runSaveJobTool,
 } from "@/lib/ai/agents/application";
-import { runSupervisor } from "@/lib/ai/agents/supervisor";
+import { runSupervisor, type SupervisedAskResult } from "@/lib/ai/agents/supervisor";
 import {
   askJobAssistantInputSchema,
   geminiApiKeyConfigured,
@@ -39,6 +39,7 @@ import {
 import { createServerAgentMemory } from "@/lib/ai/memory/server-memory";
 import { withDurableAgentMemory } from "@/lib/ai/memory/durable-agent-memory";
 import { createSupervisorMemoryLayer } from "@/lib/ai/memory/supervisor-memory-layer";
+import { getMemoryMetricSnapshot } from "@/lib/ai/memory/memory-metrics";
 import {
   aiMatchGuard,
   rateLimitedAssistantMessage,
@@ -358,6 +359,19 @@ export async function runSeekerAskJobAssistantViaSupervisor(
       }),
   });
 
+  // Surface semantic recall + non-PII counters for ?memoryDebug=1 (no extra round-trip).
+  const supervised = result as SupervisedAskResult;
+  const memoryMetrics = getMemoryMetricSnapshot();
+  if (supervised.ok) {
+    const { supervisor: _supervisor, recruiterSpecialist: _r, ...rest } = supervised;
+    return {
+      ...rest,
+      ...(supervised.supervisor?.semanticRecall
+        ? { semanticRecall: supervised.supervisor.semanticRecall }
+        : {}),
+      memoryMetrics,
+    };
+  }
   return result;
 }
 

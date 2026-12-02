@@ -19,7 +19,7 @@ Evidence folder: [`docs/evidence/a4-memory-smoke/`](./evidence/a4-memory-smoke/)
 | `/seeker/assistant` Memory path | **Working** — Session1 learn → Session2 recall → forget-me clears DB → colder follow-up |
 | Settings forget-me (seeker + recruiter) | **Working** — UI + server delete |
 | Public repo + `assessment-4` tag | **Delivered** — https://github.com/sjinnovation/hirehub/tree/assessment-4 |
-| Measured README before/after | **Delivered** — tokens 412→251, personalization 50%, fidelity 4/4 |
+| Measured README before/after | **Delivered** — tokens 519→277, personalization 50%, dropped-turn fidelity 3/3 (real modules) |
 
 Capstone depth is proven on the **seeker Memory path** (brief scoring: recall, compaction, governance, before/after). Recruiter Agent chat remains intentionally job-gated (owned listings required for shortlist/outreach); forget-me is available to both roles.
 

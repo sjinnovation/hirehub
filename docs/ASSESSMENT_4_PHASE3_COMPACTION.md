@@ -15,5 +15,5 @@ npm run a4:memory-eval
 npm test -- src/test/a4-memory-layer.test.ts
 ```
 
-Typical offline numbers: tokens **412 → 251 (~39%↓)**, fidelity **pass 4/4**.
+Typical offline numbers (real `compaction.ts` harness): tokens **519 → 277 (~46.6%↓)**, dropped-turn fidelity **pass 3/3**.
 Artifact: `scripts/rag/out/a4-memory-eval.json`

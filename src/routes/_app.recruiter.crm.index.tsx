@@ -106,35 +106,45 @@ function CrmDashboardPage() {
 
           {/* Unified email activity */}
           <section className="surface-card space-y-4 p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold tracking-tight">Email activity</h2>
-              {emailActivity.isLoading && (
-                <span className="text-xs text-muted-foreground">Loading…</span>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MiniStat label="Sent" value={agg?.sent ?? 0} />
-              <MiniStat label="Delivered" value={agg?.delivered ?? 0} />
-              <MiniStat label="Opened" value={agg?.opened ?? 0} />
-              <MiniStat label="Bounced" value={agg?.bounced ?? 0} />
-            </div>
+            <h2 className="text-sm font-semibold tracking-tight">Email activity</h2>
+            {emailActivity.isLoading ? (
+              <CardSkeleton rows={2} />
+            ) : emailActivity.isError ? (
+              <ErrorState
+                title="Could not load email activity"
+                description={(emailActivity.error as Error)?.message || "Please try again."}
+                onRetry={() => void emailActivity.refetch()}
+                className="px-4 py-8"
+              />
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <MiniStat label="Sent" value={agg?.sent ?? 0} />
+                  <MiniStat label="Delivered" value={agg?.delivered ?? 0} />
+                  <MiniStat label="Opened" value={agg?.opened ?? 0} />
+                  <MiniStat label="Bounced" value={agg?.bounced ?? 0} />
+                </div>
 
-            {/* Recent activity list */}
-            {(emailActivity.data?.recentActivity.length ?? 0) > 0 && (
-              <div className="mt-2 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Recent</p>
-                <ul className="divide-y rounded-lg border bg-background/60">
-                  {emailActivity.data!.recentActivity.map((item) => (
-                    <ActivityRow key={item.id} item={item} />
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {emailActivity.data?.recentActivity.length === 0 && !emailActivity.isLoading && (
-              <p className="text-xs text-muted-foreground">
-                No email activity yet. Send a campaign or update an application status to see events here.
-              </p>
+                {(emailActivity.data?.recentActivity.length ?? 0) > 0 ? (
+                  <div className="mt-2 space-y-1">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Recent
+                    </p>
+                    <ul className="divide-y rounded-lg border bg-background/60">
+                      {emailActivity.data!.recentActivity.map((item) => (
+                        <ActivityRow key={item.id} item={item} />
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={Mail}
+                    title="No email activity yet"
+                    description="Send a campaign or update an application status to see events here."
+                    className="border-0 bg-transparent px-3 py-8 shadow-none"
+                  />
+                )}
+              </>
             )}
           </section>
 

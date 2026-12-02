@@ -4,11 +4,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { mapDbRole } from "@/lib/auth";
 import { invokeRecruiterAgentViaSupervisor } from "@/lib/ai/recruiter-via-supervisor";
 
+const conversationIdSchema = z.string().trim().min(1).max(128).optional();
+
 const shortlistSchema = z.object({
   action: z.literal("shortlist"),
   applicationId: z.string().uuid(),
   status: z.enum(["shortlisted", "interview", "rejected", "hired"]).optional(),
   confirm: z.boolean(),
+  conversationId: conversationIdSchema,
 });
 
 const draftSchema = z.object({
@@ -19,6 +22,7 @@ const draftSchema = z.object({
   segmentId: z.string().uuid().optional(),
   confirmSend: z.boolean().optional(),
   draftKind: z.enum(["outreach", "offer"]).optional(),
+  conversationId: conversationIdSchema,
 });
 
 const supervisedSchema = z.object({
@@ -27,6 +31,7 @@ const supervisedSchema = z.object({
   applicationId: z.string().uuid().optional(),
   jobId: z.string().uuid().optional(),
   confirm: z.boolean().optional(),
+  conversationId: conversationIdSchema,
 });
 
 const recruiterAgentSchema = z.discriminatedUnion("action", [

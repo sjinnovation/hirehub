@@ -28,6 +28,7 @@ const searchSchema = z.object({
   jobId: z.string().optional(),
   status: z.enum(["applied", "shortlisted", "interview", "hired", "rejected"]).optional(),
   applicationId: z.string().optional(),
+  q: z.string().optional(),
 });
 
 const PIPELINE: ApplicationStatus[] = ["applied", "shortlisted", "interview", "hired", "rejected"];
@@ -132,9 +133,21 @@ function ApplicantsPage() {
     },
   });
 
-  const selected = apps.data?.find((a) => a.id === search.applicationId) ?? apps.data?.[0];
-  const hasFilters = !!(search.jobId || search.status);
+  const nameQuery = (search.q ?? "").trim().toLowerCase();
+  const filteredApps = (apps.data ?? []).filter((a) => {
+    if (!nameQuery) return true;
+    const name = applicantDisplayName({
+      full_name: a.profiles?.full_name,
+      email: a.profiles?.email,
+    }).toLowerCase();
+    const email = (a.profiles?.email ?? "").toLowerCase();
+    return name.includes(nameQuery) || email.includes(nameQuery);
+  });
+  const selected =
+    filteredApps.find((a) => a.id === search.applicationId) ?? filteredApps[0] ?? null;
+  const hasFilters = !!(search.jobId || search.status || nameQuery);
   const selectedJobTitle = jobs.data?.find((j) => j.id === search.jobId)?.title;
+  const showMobileDetail = Boolean(search.applicationId && selected);
 
   const updateStatus = useMutation({
     mutationFn: (input: {
@@ -184,6 +197,7 @@ function ApplicantsPage() {
         ...prev,
         jobId: undefined,
         status: undefined,
+        q: undefined,
       }),
     });
 
@@ -211,6 +225,7 @@ function ApplicantsPage() {
               <button
                 key={s}
                 type="button"
+                aria-pressed={active}
                 onClick={() =>
                   void navigate({
                     search: (prev) => ({
@@ -280,8 +295,9 @@ function ApplicantsPage() {
         )}
         {!apps.isLoading && !apps.isError && (
           <p className="text-sm text-muted-foreground sm:ml-auto">
-            {apps.data?.length ?? 0} result{(apps.data?.length ?? 0) === 1 ? "" : "s"}
+            {filteredApps.length} result{filteredApps.length === 1 ? "" : "s"}
             {selectedJobTitle ? ` · ${selectedJobTitle}` : ""}
+            {nameQuery ? ` · “${search.q}”` : ""}
           </p>
         )}
       </div>
@@ -290,13 +306,13 @@ function ApplicantsPage() {
         <CardSkeleton rows={4} />
       ) : apps.isError ? (
         <ErrorState onRetry={() => void apps.refetch()} />
-      ) : !apps.data?.length ? (
+      ) : !apps.data?.length || !filteredApps.length ? (
         <EmptyState
           icon={Users}
           title={hasFilters ? "No applicants match these filters" : "No applicants yet"}
           description={
             hasFilters
-              ? "Try another job or status, or clear filters to see everyone."
+              ? "Try another job, status, or name, or clear filters to see everyone."
               : "When seekers apply to your approved jobs, they appear here for pipeline review."
           }
           action={
@@ -318,8 +334,12 @@ function ApplicantsPage() {
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
-          <ul className="surface-card divide-y lg:col-span-2">
-            {apps.data.map((a) => {
+          <ul
+            className={`surface-card divide-y lg:col-span-2 ${
+              showMobileDetail ? "hidden lg:block" : ""
+            }`}
+          >
+            {filteredApps.map((a) => {
               const name = applicantDisplayName({
                 full_name: a.profiles?.full_name,
                 email: a.profiles?.email,
@@ -350,9 +370,26 @@ function ApplicantsPage() {
           </ul>
 
           {selected && (
-            <div className="surface-card space-y-6 p-5 sm:p-6 lg:col-span-3">
+            <div
+              className={`surface-card space-y-6 p-5 sm:p-6 lg:col-span-3 ${
+                showMobileDetail ? "block" : "hidden lg:block"
+              }`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="mb-2 -ml-2 lg:hidden"
+                    onClick={() =>
+                      void navigate({
+                        search: (prev) => ({ ...prev, applicationId: undefined }),
+                      })
+                    }
+                  >
+                    ← Back to list
+                  </Button>
                   <h2 className="text-lg font-semibold">
                     {applicantDisplayName({
                       full_name: selected.profiles?.full_name,

@@ -293,13 +293,21 @@ function EditJobPage() {
 
   if (job.isLoading) return <CardSkeleton rows={6} />;
   if (job.isError) return <ErrorState onRetry={() => void job.refetch()} />;
+  if (!job.data) {
+    return (
+      <ErrorState
+        title="Job not found"
+        description="This listing is missing or no longer available to edit."
+      />
+    );
+  }
 
-  const closed = job.data?.status === "closed";
-  const rejected = job.data?.status === "rejected";
-  const approved = job.data?.status === "approved";
+  const closed = job.data.status === "closed";
+  const rejected = job.data.status === "rejected";
+  const approved = job.data.status === "approved";
   const locked = closed || rejected || !!pendingRevision.data;
-  const status = (job.data?.status ?? "pending") as JobStatus;
-  const currentDeadline = resolveJobDeadline(job.data?.application_deadline, job.data?.description);
+  const status = job.data.status as JobStatus;
+  const currentDeadline = resolveJobDeadline(job.data.application_deadline, job.data.description);
   const deadlineExpired = isApplicationDeadlinePassed(currentDeadline);
   const deadlineLabel = fmtDeadline(currentDeadline);
 
