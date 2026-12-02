@@ -9,7 +9,7 @@ import {
   runCheckApplicationStatusTool,
   runSaveJobTool,
 } from "@/lib/ai/agents/application";
-import { runSupervisor } from "@/lib/ai/agents/supervisor";
+import { runSupervisor, type SupervisedAskResult } from "@/lib/ai/agents/supervisor";
 import {
   askJobAssistantInputSchema,
   geminiApiKeyConfigured,
@@ -358,6 +358,15 @@ export async function runSeekerAskJobAssistantViaSupervisor(
       }),
   });
 
+  // Surface semantic recall on the client result for ?memoryDebug=1 (no extra round-trip).
+  const supervised = result as SupervisedAskResult;
+  if (supervised.ok && supervised.supervisor?.semanticRecall) {
+    const { supervisor: _supervisor, recruiterSpecialist: _r, ...rest } = supervised;
+    return {
+      ...rest,
+      semanticRecall: supervised.supervisor.semanticRecall,
+    };
+  }
   return result;
 }
 

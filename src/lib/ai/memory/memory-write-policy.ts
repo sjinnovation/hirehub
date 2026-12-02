@@ -13,7 +13,7 @@ export const MEMORY_WRITE_POLICY = {
     "summary_fact",
   ] as const,
   /** Kinds where a newer value replaces older ones (primary truth). Skills stay multi-value. */
-  singletonKinds: ["location", "target_role"] as const,
+  singletonKinds: ["location", "target_role", "recruiter_rubric"] as const,
   /** Hard expiry for semantic recall: rows older than this (by last_seen_at) are filtered out. */
   semanticTtlDays: 90,
   allowedEventTypes: [
@@ -64,4 +64,20 @@ export function isSemanticMemoryExpired(
   if (!Number.isFinite(seen)) return true;
   const ttlMs = Math.max(0, ttlDays) * 24 * 60 * 60 * 1000;
   return nowMs - seen > ttlMs;
+}
+
+/**
+ * Age decay for recall ranking: 1.0 when fresh → 0.5 at TTL boundary.
+ * Applied as a multiplier on (similarity/importance blend).
+ */
+export function ageDecayMultiplier(
+  lastSeenAt: string,
+  nowMs: number = Date.now(),
+  ttlDays: number = MEMORY_WRITE_POLICY.semanticTtlDays,
+): number {
+  const seen = Date.parse(lastSeenAt);
+  if (!Number.isFinite(seen)) return 0.5;
+  const ageDays = Math.max(0, (nowMs - seen) / (24 * 60 * 60 * 1000));
+  const ttl = Math.max(1, ttlDays);
+  return Math.max(0.5, 1 - (ageDays / ttl) * 0.5);
 }

@@ -5,6 +5,7 @@
 import type { AgentSessionMemoryPayload } from "@/lib/ai/memory/agent-session-payload";
 import type { AgentMemoryTurn } from "@/lib/ai/memory/server-memory";
 import { MEMORY_WRITE_POLICY } from "@/lib/ai/memory/memory-write-policy";
+import { bumpMemoryMetric } from "@/lib/ai/memory/memory-metrics";
 import { redactPii } from "@/lib/ai/guardrails/pii";
 
 export type CompactionMetrics = {
@@ -207,6 +208,7 @@ export function compactAgentSessionPayload(
     summary,
     turns: payload.turns.slice(-keepTurns),
   };
+  bumpMemoryMetric("compactRuns");
 
   return {
     payload: next,

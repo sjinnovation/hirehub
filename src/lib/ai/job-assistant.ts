@@ -189,6 +189,12 @@ export type AskJobAssistantResult =
       saveOutcome?: SaveJobOutcomePayload;
       /** Result after Check Application Status tool (own applications only). */
       applicationStatuses?: ApplicationStatusItemPayload[];
+      /** A4 demo — semantic recall injected this turn (optional; shown with ?memoryDebug=1). */
+      semanticRecall?: {
+        count: number;
+        kinds: string[];
+        preview: string;
+      };
     }
   | {
       ok: false;

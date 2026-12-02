@@ -25,6 +25,12 @@ import {
 } from "../src/lib/ai/memory/semantic-memory.ts";
 import { createInMemoryEpisodicStore } from "../src/lib/ai/memory/episodic-memory.ts";
 import { MEMORY_WRITE_POLICY } from "../src/lib/ai/memory/memory-write-policy.ts";
+import {
+  getMemoryMetricSnapshot,
+  resetMemoryMetrics,
+} from "../src/lib/ai/memory/memory-metrics.ts";
+
+resetMemoryMetrics();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outDir = join(__dirname, "rag", "out");
@@ -228,25 +234,53 @@ const report = {
       episodic: epiDeleted.deleted,
     },
   },
+  metrics: getMemoryMetricSnapshot(),
 };
 
+const tableLines = [
+  "| Metric | Before (cold / raw) | After (warm / compact) |",
+  "|--------|--------------------:|-----------------------:|",
+  `| Clarifying signals | ${coldQs} | ${warmQs} |`,
+  `| Personalization lift | — | ${personalizationLift}% fewer clarify signals |`,
+  `| Context tokens (session blob) | ${beforeTokens} | ${afterTokens} (${report.compaction.tokenReductionPct}%↓) |`,
+  `| Fact fidelity after compact | — | ${droppedCheck.ok ? "pass" : "fail"} (${droppedCheck.kept.length}/${droppedCheck.checked.length} dropped-turn facts) |`,
+  `| Ideal-term overlap (role/skills/location) | ${report.session1to2.overlapColdVsIdeal.toFixed(2)} | ${report.session1to2.overlapWarmVsIdeal.toFixed(2)} |`,
+  `| Location replace (Dhaka→Chittagong) | — | ${locationReplaced ? "pass" : "fail"} |`,
+  `| Forget clears recall | — | ${forgetMeClearsRecall ? "pass" : "fail"} |`,
+];
+
 const outPath = join(outDir, "a4-memory-eval.json");
+const mdPath = join(outDir, "a4-memory-eval.md");
 writeFileSync(outPath, JSON.stringify(report, null, 2));
+writeFileSync(
+  mdPath,
+  [
+    "# Assessment 4 — Memory eval",
+    "",
+    `Generated: ${report.generatedAt}`,
+    "",
+    "Harness: **real-modules** (`compaction.ts` / `fact-extract.ts` / semantic + episodic stores).",
+    "",
+    ...tableLines,
+    "",
+    "## Counters (no PII)",
+    "",
+    "```json",
+    JSON.stringify(report.metrics, null, 2),
+    "```",
+    "",
+  ].join("\n"),
+);
 
 console.log("A4 Memory eval written:", outPath);
+console.log("A4 Memory eval markdown:", mdPath);
 console.log("Harness: real-modules (compaction / fact-extract / semantic / episodic)");
-console.log("\n| Metric | Before (cold / raw) | After (warm / compact) |");
-console.log("|--------|--------------------:|-----------------------:|");
-console.log(`| Clarifying signals | ${coldQs} | ${warmQs} |`);
-console.log(`| Personalization lift | — | ${personalizationLift}% fewer clarify signals |`);
-console.log(
-  `| Context tokens (session blob) | ${beforeTokens} | ${afterTokens} (${report.compaction.tokenReductionPct}%↓) |`,
-);
-console.log(
-  `| Fact fidelity after compact | — | ${droppedCheck.ok ? "pass" : "fail"} (${droppedCheck.kept.length}/${droppedCheck.checked.length} dropped-turn facts) |`,
-);
-console.log(
-  `| Ideal-term overlap (role/skills/location) | ${report.session1to2.overlapColdVsIdeal.toFixed(2)} | ${report.session1to2.overlapWarmVsIdeal.toFixed(2)} |`,
-);
-console.log(`| Location replace (Dhaka→Chittagong) | — | ${locationReplaced ? "pass" : "fail"} |`);
-console.log(`| Forget clears recall | — | ${forgetMeClearsRecall ? "pass" : "fail"} |`);
+console.log("");
+for (const line of tableLines) console.log(line);
+
+const failed =
+  !droppedCheck.ok || !forgetMeClearsRecall || !locationReplaced || !report.governance.piiRedactedOnWrite;
+if (failed) {
+  console.error("\nA4 memory eval FAILED gate checks.");
+  process.exit(1);
+}

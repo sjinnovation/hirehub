@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -22,6 +22,7 @@ import { forgetMyAgentMemory } from "@/lib/ai/memory/forget-agent-memory";
 /** A4 — clear durable agent memory without deleting the account. Matches Settings card pattern (Delete profile). */
 export function ForgetAgentMemorySection() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const forgetMemory = useServerFn(forgetMyAgentMemory);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -36,6 +37,7 @@ export function ForgetAgentMemorySection() {
         clearAssistantLiveAfterForget(user.id);
         clearRecruiterAgentHistory(user.id);
       }
+      void queryClient.invalidateQueries({ queryKey: ["a4-agent-semantic-memories"] });
       setConfirmOpen(false);
       window.setTimeout(() => {
         toast.success("Agent memory cleared", {

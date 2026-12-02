@@ -6,8 +6,12 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createSupabaseEpisodicStore } from "@/lib/ai/memory/episodic-memory";
-import { createSupabaseSemanticStore } from "@/lib/ai/memory/semantic-memory";
+import {
+  createSupabaseSemanticStore,
+  type ListedSemanticMemory,
+} from "@/lib/ai/memory/semantic-memory";
 import { defaultServerAgentMemory } from "@/lib/ai/memory/server-memory";
+import { z } from "zod";
 
 export type ForgetAgentMemoryResult =
   | {
@@ -57,4 +61,41 @@ export const forgetMyAgentMemory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ForgetAgentMemoryResult> => {
     return forgetAgentMemoryForUser(context.supabase as SupabaseClient, context.userId);
+  });
+
+export type ListMyAgentSemanticMemoriesResult =
+  | { ok: true; memories: ListedSemanticMemory[] }
+  | { ok: false; message: string };
+
+export const listMyAgentSemanticMemories = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ListMyAgentSemanticMemoriesResult> => {
+    try {
+      const memories = await createSupabaseSemanticStore(
+        context.supabase as SupabaseClient,
+      ).listForUser(context.userId, 50);
+      return { ok: true, memories };
+    } catch {
+      return { ok: false, message: "Could not load remembered preferences." };
+    }
+  });
+
+export type DeleteMyAgentSemanticMemoryResult =
+  | { ok: true; deleted: number }
+  | { ok: false; message: string };
+
+const deleteFactSchema = z.object({
+  id: z.string().uuid(),
+});
+
+export const deleteMyAgentSemanticMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => deleteFactSchema.parse(data))
+  .handler(async ({ data, context }): Promise<DeleteMyAgentSemanticMemoryResult> => {
+    const result = await createSupabaseSemanticStore(
+      context.supabase as SupabaseClient,
+    ).deleteFact({ userId: context.userId, id: data.id });
+    if (!result.ok) return { ok: false, message: "Could not delete that memory." };
+    if (result.deleted < 1) return { ok: false, message: "Memory not found." };
+    return { ok: true, deleted: result.deleted };
   });

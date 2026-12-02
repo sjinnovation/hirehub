@@ -15,3 +15,12 @@ We retrieve **top-k=5** semantic memories (similarity × recency × importance),
 - **Scoped out (by design):** LangGraph/Temporal hiring DAG; paid embedding APIs; rebuilding Path A; a second depth layer.
 - **Delivered:** Supervisor-only writes across Path B + episodic + semantic, forget-me that clears recall (with cold-start proof), and measured before/after numbers in the README.
 - **Optional later work (out of A4 scope):** Stronger fact extractors, memory write/recall observability traces, and optional recruiter-facing memory surfaces.
+
+## Post-closeout polish (shipped)
+
+- Settings **What HireHub remembers** + per-fact delete; Forget all unchanged
+- CI runs `a4:memory-eval` (real modules) after unit tests; markdown artifact beside JSON
+- Demo recall chip via `?memoryDebug=1` on seeker assistant
+- Stronger location/role change extract; `recruiter_rubric` singleton; touch-on-recall; age decay on ranking
+- Process-local memory counters (no PII) in eval output
+- Still **Memory layer only** — no Orchestration scope creep

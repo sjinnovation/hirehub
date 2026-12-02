@@ -55,6 +55,15 @@ describe("A4 write policy + fact extract", () => {
     expect(facts.some((f) => f.kind === "target_role" || f.kind === "preference")).toBe(true);
   });
 
+  it("extracts relocated location and switching target role", () => {
+    const moved = extractSemanticFactsFromText("I moved to Chittagong last month.");
+    expect(moved.some((f) => f.kind === "location" && /chittagong/i.test(f.content))).toBe(true);
+    const switched = extractSemanticFactsFromText("I am switching to backend engineer roles.");
+    expect(switched.some((f) => f.kind === "target_role" && /backend/i.test(f.content))).toBe(
+      true,
+    );
+  });
+
   it("redacts PII before semantic content is considered durable", () => {
     const scrubbed = redactPii(
       "Call me at 01712345678 or email priya@example.com — I want React jobs in Dhaka",
@@ -276,6 +285,71 @@ describe("A4 semantic recall session1 → session2", () => {
       (r) => r.userId === userId && r.kind === "skill",
     );
     expect(skills).toHaveLength(2);
+  });
+
+  it("listForUser and deleteFact isolate by user", async () => {
+    const store = createInMemorySemanticStore();
+    await store.upsertFact({
+      userId: "list-a",
+      kind: "skill",
+      content: "React",
+      embedding: (await fakeEmbed(["React"]))[0],
+    });
+    await store.upsertFact({
+      userId: "list-b",
+      kind: "skill",
+      content: "Go",
+      embedding: (await fakeEmbed(["Go"]))[0],
+    });
+    const listed = await store.listForUser("list-a");
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.content).toMatch(/react/i);
+    const id = listed[0]!.id;
+    await store.deleteFact({ userId: "list-a", id });
+    expect(await store.listForUser("list-a")).toHaveLength(0);
+    expect(await store.listForUser("list-b")).toHaveLength(1);
+  });
+
+  it("recruiter_rubric singleton replaces prior rubric", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "rubric-user";
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: "Must have React",
+      embedding: (await fakeEmbed(["Must have React"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: "Must have TypeScript",
+      embedding: (await fakeEmbed(["Must have TypeScript"]))[0],
+    });
+    const rows = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "recruiter_rubric",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.content).toMatch(/typescript/i);
+  });
+
+  it("touch-on-recall refreshes last_seen_at", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "touch-user";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    const key = [...store._rows.keys()].find((k) => k.startsWith(`${userId}::location::`))!;
+    const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    store._rows.get(key)!.lastSeenAt = old;
+    await store.recall({
+      userId,
+      query: "jobs Dhaka",
+      queryEmbedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    expect(Date.parse(store._rows.get(key)!.lastSeenAt)).toBeGreaterThan(Date.parse(old));
   });
 
   it("expired semantic memories are filtered from recall", async () => {
