@@ -2165,7 +2165,7 @@ function RecruiterAgentPage() {
                               "rounded-2xl rounded-tl-md border px-4 py-3.5",
                               t.error
                                 ? "border-destructive/20 bg-destructive/5"
-                                : "border-border/70 bg-[#fbfcfc]",
+                                : "border-border/70 bg-muted/30",
                             )}
                           >
                             {t.error ? (
@@ -2225,7 +2225,7 @@ function RecruiterAgentPage() {
                                   <div
                                     key={choice.applicationId}
                                     className={cn(
-                                      "rounded-xl border bg-white p-4 transition-colors",
+                                      "rounded-xl border bg-card p-4 transition-colors",
                                       active
                                         ? "border-signal/40 bg-signal/5"
                                         : "border-border hover:border-signal/30",
@@ -2306,7 +2306,7 @@ function RecruiterAgentPage() {
                           ) : null}
 
                           {t.draft && t.id === latestDraftTurnId ? (
-                            <div className="max-w-xl space-y-2 rounded-xl border border-border bg-white p-4">
+                            <div className="max-w-xl space-y-2 rounded-xl border border-border bg-card p-4">
                               <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                                 <Mail className="size-3.5" aria-hidden />
                                 Outreach draft (not sent)
