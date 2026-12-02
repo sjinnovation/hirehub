@@ -813,17 +813,27 @@ function AssistantMessage({
         <AssistantMarkdown text={result.answer} />
       </div>
 
-      {memoryDebug && result.semanticRecall ? (
+      {memoryDebug && (result.semanticRecall || result.memoryMetrics) ? (
         <div className="rounded-xl border border-dashed border-muted-foreground/40 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
           <p className="font-medium text-foreground">Memory used this turn</p>
-          <p>
-            {result.semanticRecall.count} fact
-            {result.semanticRecall.count === 1 ? "" : "s"}
-            {result.semanticRecall.kinds.length
-              ? ` · ${result.semanticRecall.kinds.join(", ")}`
-              : ""}
-          </p>
-          {result.semanticRecall.preview ? (
+          {result.semanticRecall ? (
+            <p>
+              {result.semanticRecall.count} fact
+              {result.semanticRecall.count === 1 ? "" : "s"}
+              {result.semanticRecall.kinds.length
+                ? ` · ${result.semanticRecall.kinds.join(", ")}`
+                : ""}
+            </p>
+          ) : null}
+          {result.memoryMetrics ? (
+            <p className="mt-1 tabular-nums">
+              Counters (no PII): upserted {result.memoryMetrics.upserted} · superseded{" "}
+              {result.memoryMetrics.superseded} · expired {result.memoryMetrics.expiredFiltered} ·
+              compact {result.memoryMetrics.compactRuns} · deleted {result.memoryMetrics.factsDeleted}{" "}
+              · touched {result.memoryMetrics.touchedOnRecall}
+            </p>
+          ) : null}
+          {result.semanticRecall?.preview ? (
             <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-snug">
               {result.semanticRecall.preview}
             </pre>

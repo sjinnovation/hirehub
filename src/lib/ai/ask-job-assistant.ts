@@ -39,6 +39,7 @@ import {
 import { createServerAgentMemory } from "@/lib/ai/memory/server-memory";
 import { withDurableAgentMemory } from "@/lib/ai/memory/durable-agent-memory";
 import { createSupervisorMemoryLayer } from "@/lib/ai/memory/supervisor-memory-layer";
+import { getMemoryMetricSnapshot } from "@/lib/ai/memory/memory-metrics";
 import {
   aiMatchGuard,
   rateLimitedAssistantMessage,
@@ -358,13 +359,17 @@ export async function runSeekerAskJobAssistantViaSupervisor(
       }),
   });
 
-  // Surface semantic recall on the client result for ?memoryDebug=1 (no extra round-trip).
+  // Surface semantic recall + non-PII counters for ?memoryDebug=1 (no extra round-trip).
   const supervised = result as SupervisedAskResult;
-  if (supervised.ok && supervised.supervisor?.semanticRecall) {
+  const memoryMetrics = getMemoryMetricSnapshot();
+  if (supervised.ok) {
     const { supervisor: _supervisor, recruiterSpecialist: _r, ...rest } = supervised;
     return {
       ...rest,
-      semanticRecall: supervised.supervisor.semanticRecall,
+      ...(supervised.supervisor?.semanticRecall
+        ? { semanticRecall: supervised.supervisor.semanticRecall }
+        : {}),
+      memoryMetrics,
     };
   }
   return result;

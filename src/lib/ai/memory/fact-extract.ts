@@ -20,16 +20,21 @@ const ROLE_PATTERNS: RegExp[] = [
   /\b(?:i am|i'm)\s+a\s+([A-Za-z][A-Za-z0-9+#. /-]{2,60}?)\b/i,
   /\b(front[- ]?end|back[- ]?end|full[- ]?stack|data scientist|product manager|devops|mobile|android|ios)\s+(?:developer|engineer|role|job)?\b/i,
   /\b(?:switching(?:\s+to)?|changing(?:\s+to)?|now(?:\s+targeting)?|focus(?:ing)?\s+on)\s+(?:a\s+|an\s+)?([A-Za-z][A-Za-z0-9+#. /-]{2,60}?)(?:\s+role|\s+job|\s+position)?\b/i,
+  /\b(?:i'?ve\s+)?(?:been\s+)?preferring\s+(?:a\s+|an\s+)?([A-Za-z][A-Za-z0-9+#. /-]{2,60}?)(?:\s+role|\s+job|\s+position)?\b/i,
+  /\bfocusing\s+on\s+(?:a\s+|an\s+)?(backend|frontend|full[- ]?stack|data|mobile|devops)\b/i,
 ];
 
 const LOCATION_CHANGE_PATTERNS: RegExp[] = [
   /\b(?:moved|moving|relocated|relocating|relocate)\s+to\s+([A-Za-z][A-Za-z\s-]{1,40})\b/i,
-  /\b(?:now\s+in|based\s+in|living\s+in)\s+([A-Za-z][A-Za-z\s-]{1,40})\b/i,
+  /\b(?:i'?ve\s+)?relocated\s+to\s+([A-Za-z][A-Za-z\s-]{1,40})\b/i,
+  /\b(?:now\s+in|based\s+in|living\s+in|now\s+based\s+in)\s+([A-Za-z][A-Za-z\s-]{1,40})\b/i,
   /\b(?:looking|searching)\s+(?:for\s+jobs?\s+)?in\s+([A-Za-z][A-Za-z\s-]{1,40})\s+now\b/i,
 ];
 
 const RUBRIC_PATTERNS: RegExp[] = [
   /\b(?:must have|require(?:s|d)?|rubric|screening)\s*:?\s*([A-Za-z0-9+#,./ -]{3,120})/i,
+  /\bscreening\s+criteria\s*:?\s*([A-Za-z0-9+#,./ -]{3,120})/i,
+  /\bcandidates?\s+must\s+([A-Za-z0-9+#,./ -]{3,120})/i,
   /\bprefer(?:s|ring)?\s+candidates?\s+(?:with|who)\s+([A-Za-z0-9+#,./ -]{3,120})/i,
 ];
 

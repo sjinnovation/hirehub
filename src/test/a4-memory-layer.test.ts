@@ -14,6 +14,10 @@ import {
 } from "@/lib/ai/memory/compaction";
 import { extractSemanticFactsFromText } from "@/lib/ai/memory/fact-extract";
 import { MEMORY_WRITE_POLICY } from "@/lib/ai/memory/memory-write-policy";
+import {
+  getMemoryMetricSnapshot,
+  resetMemoryMetrics,
+} from "@/lib/ai/memory/memory-metrics";
 import { createInMemoryEpisodicStore } from "@/lib/ai/memory/episodic-memory";
 import {
   createInMemorySemanticStore,
@@ -62,6 +66,62 @@ describe("A4 write policy + fact extract", () => {
     expect(switched.some((f) => f.kind === "target_role" && /backend/i.test(f.content))).toBe(
       true,
     );
+  });
+
+  it("golden table: location moves and role focus phrases", () => {
+    const cases: Array<{
+      input: string;
+      kind: "location" | "target_role";
+      match: RegExp;
+    }> = [
+      { input: "I've relocated to Sylhet this year.", kind: "location", match: /sylhet/i },
+      { input: "I am now based in Rajshahi.", kind: "location", match: /rajshahi/i },
+      { input: "I am focusing on backend work.", kind: "target_role", match: /backend/i },
+      { input: "I've been preferring a data role lately.", kind: "target_role", match: /data/i },
+    ];
+    for (const c of cases) {
+      const facts = extractSemanticFactsFromText(c.input);
+      expect(
+        facts.some((f) => f.kind === c.kind && c.match.test(f.content)),
+        `expected ${c.kind} from: ${c.input}`,
+      ).toBe(true);
+    }
+  });
+
+  it("recruiter_rubric extracts for recruiter role only, then singleton upsert replaces", async () => {
+    const text = "Screening criteria: Must have TypeScript and system design";
+    const asSeeker = extractSemanticFactsFromText(text, { role: "seeker" });
+    expect(asSeeker.some((f) => f.kind === "recruiter_rubric")).toBe(false);
+
+    const asRecruiter = extractSemanticFactsFromText(text, { role: "recruiter" });
+    expect(asRecruiter.some((f) => f.kind === "recruiter_rubric")).toBe(true);
+
+    const store = createInMemorySemanticStore();
+    const userId = "rubric-extract-user";
+    const first = extractSemanticFactsFromText("Candidates must have React experience", {
+      role: "recruiter",
+    }).find((f) => f.kind === "recruiter_rubric");
+    const second = extractSemanticFactsFromText("Candidates must have GraphQL experience", {
+      role: "recruiter",
+    }).find((f) => f.kind === "recruiter_rubric");
+    expect(first && second).toBeTruthy();
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: first!.content,
+      embedding: (await fakeEmbed([first!.content]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "recruiter_rubric",
+      content: second!.content,
+      embedding: (await fakeEmbed([second!.content]))[0],
+    });
+    const rows = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "recruiter_rubric",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.content).toMatch(/graphql/i);
   });
 
   it("redacts PII before semantic content is considered durable", () => {
@@ -330,6 +390,28 @@ describe("A4 semantic recall session1 → session2", () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.content).toMatch(/typescript/i);
+  });
+
+  it("bumps non-PII memory counters on upsert and singleton replace", async () => {
+    resetMemoryMetrics();
+    const store = createInMemorySemanticStore();
+    const userId = "metrics-user";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Chittagong",
+      embedding: (await fakeEmbed(["Chittagong"]))[0],
+    });
+    const snap = getMemoryMetricSnapshot();
+    expect(snap.upserted).toBeGreaterThanOrEqual(2);
+    expect(snap.superseded).toBeGreaterThanOrEqual(1);
+    expect(Object.values(snap).every((n) => typeof n === "number" && n >= 0)).toBe(true);
   });
 
   it("touch-on-recall refreshes last_seen_at", async () => {
