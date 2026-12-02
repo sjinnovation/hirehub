@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Trash2 } from "lucide-react";
+import { Brain, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { CardSkeleton, ErrorState } from "@/components/feedback/States";
+import { CardSkeleton, EmptyState, ErrorState } from "@/components/feedback/States";
 import { Button } from "@/components/ui/button";
 import {
   deleteMyAgentSemanticMemory,
@@ -92,9 +92,12 @@ export function AgentMemoryTransparencySection() {
           onRetry={() => void query.refetch()}
         />
       ) : memories.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nothing stored yet. Chat with the AI Job Assistant and preferences will show up here.
-        </p>
+        <EmptyState
+          icon={Brain}
+          title="Nothing stored yet"
+          description="Chat with the AI Job Assistant and preferences will show up here."
+          className="border-0 bg-transparent px-3 py-8 shadow-none"
+        />
       ) : (
         <ul className="divide-y rounded-lg border">
           {memories.map((m) => (

@@ -172,8 +172,16 @@ function RecruiterJobDetailsPage() {
 
   if (job.isLoading) return <CardSkeleton rows={8} />;
   if (job.isError) return <ErrorState onRetry={() => void job.refetch()} />;
+  if (!job.data) {
+    return (
+      <ErrorState
+        title="Job not found"
+        description="This listing is missing, closed, or no longer available."
+      />
+    );
+  }
 
-  const j = job.data!;
+  const j = job.data;
   const status = j.status as JobStatus;
   const appCount = Array.isArray(j.applications) ? (j.applications[0]?.count ?? 0) : 0;
   const description = stripDeadlineMarker(j.description).trim();

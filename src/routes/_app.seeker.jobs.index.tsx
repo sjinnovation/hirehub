@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   BROWSE_JOB_TYPE_LABEL,
   filterLocationSuggestions,
@@ -275,17 +276,20 @@ function BrowseJobsPage() {
         </div>
 
         <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
+          <div className="text-sm text-muted-foreground" aria-live="polite" aria-busy={jobs.isLoading}>
             {jobs.isLoading ? (
-              "Loading jobs…"
+              <div className="flex items-center gap-2" aria-label="Loading jobs">
+                <Skeleton className="h-3.5 w-8" />
+                <Skeleton className="h-3.5 w-28" />
+              </div>
             ) : (
-              <>
-                <span className="font-medium text-foreground tabular-nums">{filteredJobs.length}</span> approved
+              <p>
+                <span className="font-medium tabular-nums text-foreground">{filteredJobs.length}</span> approved
                 job{filteredJobs.length === 1 ? "" : "s"}
                 {hasActiveFilters ? <> (of {totalApproved})</> : null}
-              </>
+              </p>
             )}
-          </p>
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -310,9 +314,13 @@ function BrowseJobsPage() {
               Posted by recruiters and approved by admins. Save and apply through HireHub.
             </p>
           </div>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {jobs.isLoading ? "…" : `${filteredJobs.length} result${filteredJobs.length === 1 ? "" : "s"}`}
-          </p>
+          <div className="text-xs text-muted-foreground tabular-nums" aria-busy={jobs.isLoading}>
+            {jobs.isLoading ? (
+              <Skeleton className="h-3 w-16" aria-label="Loading result count" />
+            ) : (
+              `${filteredJobs.length} result${filteredJobs.length === 1 ? "" : "s"}`
+            )}
+          </div>
         </div>
 
         {jobs.isLoading ? (
