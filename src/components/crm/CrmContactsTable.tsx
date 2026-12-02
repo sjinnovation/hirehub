@@ -71,7 +71,7 @@ export function CrmContactsTable({
   onRowClick,
 }: Props) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="min-w-0 overflow-x-auto overscroll-x-contain rounded-xl border bg-card [-webkit-overflow-scrolling:touch]">
       <Table>
         <TableHeader>
           <TableRow>

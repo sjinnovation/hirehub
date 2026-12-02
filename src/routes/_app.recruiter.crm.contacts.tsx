@@ -463,7 +463,7 @@ function CrmContactsPage() {
         ) : pageContacts.length === 0 ? (
           <EmptyState icon={Users} title="No contacts" description="Add a contact or import from your applicants." />
         ) : (
-          <>
+          <div className="min-w-0 space-y-3">
             <CrmContactsTable
               contacts={pageContacts}
               sortBy={sortBy}
@@ -497,7 +497,7 @@ function CrmContactsPage() {
                 </Button>
               </div>
             </div>
-          </>
+          </div>
         )}
       </section>
 
