@@ -61,25 +61,24 @@ function MyApplicationsPage() {
           </p>
           <ul className="surface-card divide-y overflow-hidden">
             {apps.data.map((a) => (
-              <li
-                key={a.id}
-                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-signal-soft/45 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium tracking-tight">{a.jobs?.title ?? "Job"}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {a.jobs?.companies?.name ?? "Company"}
-                    {a.jobs?.location ? ` · ${a.jobs.location}` : ""} · Applied {fmtDate(a.created_at)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={a.status as ApplicationStatus} />
-                  <Button size="sm" variant="outline" asChild>
-                    <Link to="/seeker/applications/$applicationId" params={{ applicationId: a.id }}>
-                      Track
-                    </Link>
-                  </Button>
-                </div>
+              <li key={a.id}>
+                <Link
+                  to="/seeker/applications/$applicationId"
+                  params={{ applicationId: a.id }}
+                  className="flex flex-col gap-3 px-5 py-4 outline-none transition-colors hover:bg-signal-soft/45 focus-visible:bg-signal-soft/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium tracking-tight">{a.jobs?.title ?? "Job"}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {a.jobs?.companies?.name ?? "Company"}
+                      {a.jobs?.location ? ` · ${a.jobs.location}` : ""} · Applied {fmtDate(a.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 sm:justify-end">
+                    <StatusBadge status={a.status as ApplicationStatus} />
+                    <span className="text-xs font-medium text-signal">Track</span>
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>

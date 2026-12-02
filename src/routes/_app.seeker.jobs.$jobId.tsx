@@ -440,8 +440,11 @@ function JobDetailPage() {
             <CardSkeleton rows={3} />
           ) : existingApp.data ? (
             <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground">You already applied to this role.</p>
-              <Button asChild variant="signal">
+              <p className="font-medium text-foreground">You already applied to this role.</p>
+              <p className="text-muted-foreground">
+                Track status and updates from your applications list.
+              </p>
+              <Button asChild variant="signal" className="w-full sm:w-auto">
                 <Link to="/seeker/applications/$applicationId" params={{ applicationId: existingApp.data.id }}>
                   View application
                 </Link>

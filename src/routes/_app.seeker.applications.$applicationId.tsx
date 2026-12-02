@@ -164,22 +164,27 @@ function ApplicationDetailPage() {
             </a>
           </div>
         )}
-        <div className="flex flex-wrap gap-2 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap">
+          <Button variant="outline" className="w-full sm:w-auto" asChild>
+            <Link to="/seeker/applications">Back to list</Link>
+          </Button>
           {a.jobs?.id && (
-            <Button variant="outline" asChild>
+            <Button variant="outline" className="w-full sm:w-auto" asChild>
               <Link to="/seeker/jobs/$jobId" params={{ jobId: a.jobs.id }}>
                 View job
               </Link>
             </Button>
           )}
           {status === "applied" && (
-            <Button variant="ghost" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
+            <Button
+              variant="ghost"
+              className="w-full sm:w-auto"
+              disabled={withdraw.isPending}
+              onClick={() => withdraw.mutate()}
+            >
               Withdraw application
             </Button>
           )}
-          <Button variant="outline" asChild>
-            <Link to="/seeker/applications">Back to list</Link>
-          </Button>
         </div>
       </section>
     </div>
