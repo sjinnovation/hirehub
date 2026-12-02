@@ -11,9 +11,12 @@ PII redaction on write; RLS so each user’s memory is private; explicit write p
 | PII on write | `redactPii` in semantic/episodic upsert + session payload |
 | Kind gate | `isAllowedSemanticKind` rejects out-of-policy upserts |
 | Own-row RLS | Live DB policies on `agent_sessions`, `agent_memory_events`, `agent_semantic_memories` |
+| Episodic append-only | `agent_memory_events` — SELECT/INSERT/DELETE only (no UPDATE); migration `20261202121000_a4_episodic_append_only.sql` |
+| Singleton + TTL | `location` / `target_role` supersede older values; semantic recall TTL 90 days via `last_seen_at` |
 | Forget me | Settings → `ForgetAgentMemorySection` → `forgetMyAgentMemory` |
 | Clears | Path B sessions + episodic + semantic + Path A process cache |
 | Account delete | `performAccountDeletion` also deletes the three memory tables |
+| Schema applied | `20261123180000_a4_agent_memory_layers.sql` APPLIED on live `munqgybiuqpncxbgfvdp` (forget counts + live recall) |
 
 ## Evidence
 ```sh

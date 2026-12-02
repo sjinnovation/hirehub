@@ -101,8 +101,10 @@ function sanitizeRecentJob(raw: unknown): AgentMemoryRecentJob | null {
 
 function sanitizePreferences(raw: unknown): AgentMemoryPreferences {
   if (!isRecord(raw)) return EMPTY_PREFS();
+  // Primary location only — latest wins (aligns with singleton semantic location).
+  const locations = asStringArray(raw.locations, 4).slice(-1);
   return {
-    locations: asStringArray(raw.locations, 4),
+    locations,
     remotePreferred: Boolean(raw.remotePreferred),
     keywords: asStringArray(raw.keywords, 8),
   };
@@ -152,7 +154,7 @@ export function conversationMemoryToPayload(
     })),
     skills: mem.skills.slice(0, 24),
     preferences: {
-      locations: (mem.preferences?.locations ?? []).slice(0, 4),
+      locations: (mem.preferences?.locations ?? []).slice(-1),
       remotePreferred: Boolean(mem.preferences?.remotePreferred),
       keywords: (mem.preferences?.keywords ?? []).slice(0, 8),
     },
@@ -176,10 +178,10 @@ export function mergeAgentSessionPayloads(
   b: AgentSessionMemoryPayload,
 ): AgentSessionMemoryPayload {
   const skillSet = new Set([...a.skills, ...b.skills].map((s) => s.trim()).filter(Boolean));
-  const locations = [...a.preferences.locations];
-  for (const loc of b.preferences.locations) {
-    if (!locations.some((l) => l.toLowerCase() === loc.toLowerCase())) locations.push(loc);
-  }
+  // Primary location: newest payload wins (do not accumulate cities).
+  const primaryLocation =
+    b.preferences.locations.at(-1) ?? a.preferences.locations.at(-1) ?? null;
+  const locations = primaryLocation ? [primaryLocation] : [];
   const keywords = [...a.preferences.keywords];
   for (const kw of b.preferences.keywords) {
     if (!keywords.some((k) => k.toLowerCase() === kw.toLowerCase())) keywords.push(kw);

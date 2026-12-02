@@ -14,6 +14,8 @@ import {
 import {
   MEMORY_WRITE_POLICY,
   isAllowedSemanticKind,
+  isSemanticMemoryExpired,
+  isSingletonSemanticKind,
   type SemanticMemoryKind,
 } from "@/lib/ai/memory/memory-write-policy";
 
@@ -168,6 +170,11 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
       if (!scrubbed) return { ok: false, reason: "empty" };
       const hash = contentHash(kind, scrubbed);
       const key = `${userId}::${kind}::${hash}`;
+      if (isSingletonSemanticKind(kind)) {
+        for (const [k, row] of rows) {
+          if (row.userId === userId && row.kind === kind && k !== key) rows.delete(k);
+        }
+      }
       const emb = embedding ?? unitVector(GTE_EMBEDDING_DIMENSIONS, scrubbed.length);
       const existing = rows.get(key);
       const id = existing?.id ?? crypto.randomUUID();
@@ -185,9 +192,11 @@ export function createInMemorySemanticStore(): SemanticMemoryStore & {
     },
     async recall({ userId, query, topK = MEMORY_WRITE_POLICY.recallTopK, queryEmbedding }) {
       const q = queryEmbedding ?? unitVector(GTE_EMBEDDING_DIMENSIONS, query.length);
+      const nowMs = Date.now();
       const scored: RecalledSemanticMemory[] = [];
       for (const row of rows.values()) {
         if (row.userId !== userId) continue;
+        if (isSemanticMemoryExpired(row.lastSeenAt, nowMs)) continue;
         let dot = 0;
         for (let i = 0; i < q.length; i++) dot += q[i]! * (row.embedding[i] ?? 0);
         const similarity = Math.max(0, Math.min(1, dot));
@@ -232,6 +241,19 @@ export function createSupabaseSemanticStore(
       if (!emb) return { ok: false, reason: "embed_failed" };
 
       const now = new Date().toISOString();
+      if (isSingletonSemanticKind(kind)) {
+        const { error: delError } = await db
+          .from("agent_semantic_memories")
+          .delete()
+          .eq("user_id", userId)
+          .eq("kind", kind)
+          .neq("content_hash", hash);
+        if (delError) {
+          const msg = `${delError.message ?? ""}`.toLowerCase();
+          if (/does not exist|pgrst205|42p01/.test(msg)) return { ok: false, reason: "missing_table" };
+          return { ok: false, reason: "unavailable" };
+        }
+      }
       const { data, error } = await db
         .from("agent_semantic_memories")
         .upsert(
@@ -270,6 +292,7 @@ export function createSupabaseSemanticStore(
       });
 
       if (error || !Array.isArray(data)) return [];
+      const nowMs = Date.now();
       return (data as Array<Record<string, unknown>>)
         .filter((row) => Boolean(row.id))
         .map((row) => ({
@@ -279,7 +302,8 @@ export function createSupabaseSemanticStore(
           similarity: Number(row.similarity ?? 0),
           score: Number(row.score ?? row.similarity ?? 0),
           lastSeenAt: String(row.last_seen_at ?? ""),
-        }));
+        }))
+        .filter((row) => !isSemanticMemoryExpired(row.lastSeenAt, nowMs));
     },
 
     async deleteAllForUser(userId) {

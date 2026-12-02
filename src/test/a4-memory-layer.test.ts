@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { redactPii } from "@/lib/ai/guardrails/pii";
 import {
   compactAgentSessionPayload,
+  droppedTurnFidelityCheck,
   estimatePayloadTokens,
+  extractDroppedTurnFacts,
   fidelityCheck,
   extractFidelityFacts,
 } from "@/lib/ai/memory/compaction";
@@ -233,6 +235,71 @@ describe("A4 semantic recall session1 → session2", () => {
     expect(await episodic.listRecent("ep-user")).toHaveLength(0);
     expect(await episodic.listRecent("ep-other")).toHaveLength(1);
   });
+
+  it("singleton location: Chittagong replaces Dhaka (does not sit beside it)", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "user-replace-loc";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Chittagong",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Chittagong"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "skill",
+      content: "React",
+      importance: 0.85,
+      embedding: (await fakeEmbed(["React"]))[0],
+    });
+    await store.upsertFact({
+      userId,
+      kind: "skill",
+      content: "TypeScript",
+      importance: 0.85,
+      embedding: (await fakeEmbed(["TypeScript"]))[0],
+    });
+    const locations = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "location",
+    );
+    expect(locations).toHaveLength(1);
+    expect(locations[0]?.content).toMatch(/chittagong/i);
+    const skills = [...store._rows.values()].filter(
+      (r) => r.userId === userId && r.kind === "skill",
+    );
+    expect(skills).toHaveLength(2);
+  });
+
+  it("expired semantic memories are filtered from recall", async () => {
+    const store = createInMemorySemanticStore();
+    const userId = "user-ttl";
+    await store.upsertFact({
+      userId,
+      kind: "location",
+      content: "Dhaka",
+      importance: 0.8,
+      embedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    const key = [...store._rows.keys()].find((k) => k.startsWith(`${userId}::location::`));
+    expect(key).toBeTruthy();
+    const row = store._rows.get(key!);
+    expect(row).toBeTruthy();
+    row!.lastSeenAt = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString();
+    const recalled = await store.recall({
+      userId,
+      query: "jobs in Dhaka",
+      queryEmbedding: (await fakeEmbed(["Dhaka"]))[0],
+    });
+    expect(recalled).toHaveLength(0);
+  });
 });
 
 describe("A4 compaction + fidelity", () => {
@@ -262,6 +329,73 @@ describe("A4 compaction + fidelity", () => {
     expect(metrics.compacted).toBe(true);
     expect(metrics.afterTokens).toBeLessThan(beforeTokens);
     expect(fidelityCheck(beforeFacts, after).ok).toBe(true);
+  });
+
+  it("preserves facts that only existed in dropped turns via summary", () => {
+    const earlyUser = {
+      role: "user" as const,
+      text: "I am open to relocate to Sylhet. UNIQUE_FACT_SYLHET_OK noted.",
+      at: new Date(2026, 0, 1, 0, 0).toISOString(),
+    };
+    const filler = Array.from({ length: 14 }, (_, i) => ({
+      role: (i % 2 === 0 ? "assistant" : "user") as "user" | "assistant",
+      text: i % 2 === 0 ? `Ack turn ${i}` : `Later chat turn ${i} about weather`,
+      at: new Date(2026, 0, 1, 0, i + 1).toISOString(),
+    }));
+    const payload: AgentSessionMemoryPayload = {
+      v: 1,
+      turns: [earlyUser, ...filler],
+      skills: [],
+      preferences: { locations: [], remotePreferred: false, keywords: [] },
+      recentJobs: [],
+    };
+    const dropped = extractDroppedTurnFacts(payload.turns, 6);
+    expect(dropped.some((f) => /sylhet/i.test(f))).toBe(true);
+    expect(dropped.some((f) => /unique:sylhet_ok/i.test(f))).toBe(true);
+
+    const { payload: after, metrics } = compactAgentSessionPayload(payload, {
+      force: true,
+      keepTurns: 6,
+    });
+    expect(metrics.compacted).toBe(true);
+    expect(after.turns.some((t) => /UNIQUE_FACT_SYLHET_OK/i.test(t.text))).toBe(false);
+    expect(after.skills).toHaveLength(0);
+    expect(after.preferences.locations).toHaveLength(0);
+    const check = droppedTurnFidelityCheck(payload, after, 6);
+    expect(check.checked.length).toBeGreaterThan(0);
+    expect(check.ok).toBe(true);
+    expect(after.summary?.toLowerCase()).toMatch(/sylhet/);
+  });
+
+  it("dropped-turn fidelity fails when summary omits the fact", () => {
+    const before: AgentSessionMemoryPayload = {
+      v: 1,
+      turns: [
+        {
+          role: "user",
+          text: "UNIQUE_FACT_MUST_KEEP please remember",
+          at: new Date(2026, 0, 1).toISOString(),
+        },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          role: (i % 2 === 0 ? "assistant" : "user") as "user" | "assistant",
+          text: `noise ${i}`,
+          at: new Date(2026, 0, 1, 0, i + 1).toISOString(),
+        })),
+      ],
+      skills: ["React"],
+      preferences: { locations: ["Dhaka"], remotePreferred: false, keywords: [] },
+      recentJobs: [],
+    };
+    const after: AgentSessionMemoryPayload = {
+      ...before,
+      summary: "Skills: React. Locations: Dhaka",
+      turns: before.turns.slice(-6),
+    };
+    // Soft structured fidelity would still pass — dropped-turn check must fail.
+    expect(fidelityCheck(extractFidelityFacts(before), after).ok).toBe(true);
+    const hard = droppedTurnFidelityCheck(before, after, 6);
+    expect(hard.checked.some((f) => /unique:must_keep/i.test(f))).toBe(true);
+    expect(hard.ok).toBe(false);
   });
 
   it("parseAgentSessionPayload re-redacts summary on read", () => {

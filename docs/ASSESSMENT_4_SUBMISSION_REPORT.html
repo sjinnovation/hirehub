@@ -191,7 +191,7 @@
       <p>Public repo, live Vercel app, <code>assessment-4</code> tag, Decision Log, README metrics, and live Session1→Session2→forget→cold seeker proof are included for DCT.</p>
       <div class="pills">
         <span class="pill">Public repo · live URL</span>
-        <span class="pill">Tokens 412 → 251 (−39.1%)</span>
+        <span class="pill">Tokens 519 → 277 (−46.6%)</span>
         <span class="pill">Personalization +50%</span>
         <span class="pill">Forget-me · RLS · PII-on-write</span>
         <span class="pill">Tag assessment-4</span>
@@ -236,8 +236,6 @@
     <li><strong>Discovery polish</strong> — broaden past empty location; clarify vague cold asks; forget-me clears browser History too</li>
     <li><strong>Schema</strong> — <code>supabase/migrations/20261106120000_proposed_0027_agent_sessions.sql</code> · <code>supabase/migrations/20261123180000_a4_agent_memory_layers.sql</code></li>
   </ul>
-  <p class="note">Chosen path: <strong>Memory</strong> (not Orchestration). Decision Log documents trade-off: recall quality vs context budget (top-k=5 + rolling summary). Public repo + finished delivery pack for DCT.</p>
-
   <h2>2. Live proof — Session1 → Session2 → forget-me</h2>
   <p><strong>App:</strong> <a href="https://hirehub-dev.vercel.app/">hirehub-dev.vercel.app</a> · <strong>Demo role:</strong> Job Seeker</p>
   <table>
@@ -279,8 +277,9 @@
     <tbody>
       <tr><td>Clarifying signals</td><td>2</td><td>1</td></tr>
       <tr><td>Personalization lift</td><td>—</td><td><strong>50%</strong> fewer clarify signals</td></tr>
-      <tr><td>Context tokens</td><td>412</td><td>251 (<strong>39.1%↓</strong>)</td></tr>
-      <tr><td>Fact fidelity</td><td>—</td><td><strong>pass</strong> (4/4)</td></tr>
+      <tr><td>Context tokens</td><td>519</td><td>277 (<strong>46.6%↓</strong>)</td></tr>
+      <tr><td>Fact fidelity</td><td>—</td><td><strong>pass</strong> (3/3 dropped-turn facts)</td></tr>
+      <tr><td>Location replace / forget</td><td>—</td><td><strong>pass</strong> (measured)</td></tr>
       <tr><td>Ideal-term overlap</td><td>0.00</td><td>0.24</td></tr>
     </tbody>
   </table>
@@ -319,8 +318,7 @@ npm run a4:recall-trace</pre>
   <p>Live: open <a href="https://hirehub-dev.vercel.app/">hirehub-dev.vercel.app</a> as Job Seeker and walk Session1 → Session2 → Forget me → cold start.</p>
 
   <div class="footer">
-    <strong>Delivery summary:</strong> Finished Memory Layer on <strong>public</strong> HireHub — Path B + episodic + semantic recall, compaction with fidelity, forget-me governance, README before/after numbers, Decision Log, live Session1→Session2→forget→cold screenshots, schema migrations, <code>assessment-4</code> tag, and DCT demo pack.
-    <br/>SJ Innovation · Internship Program — Assessment 4 Capstone for Priya Das · HireHub.
+    SJ Innovation · Internship Program — Assessment 4 Capstone for Priya Das · HireHub.
   </div>
 </body>
 </html>

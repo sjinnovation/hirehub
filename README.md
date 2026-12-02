@@ -84,11 +84,13 @@ HireHub remembers across sessions via durable **Path B** (`agent_sessions`) plus
 |--------|--------------------:|-----------------------:|
 | Clarifying signals | 2 | 1 |
 | Personalization lift | — | **50%** fewer clarify signals |
-| Context tokens (session blob) | 412 | 251 (**39.1%↓**) |
-| Fact fidelity after compact | — | **pass** (4/4 key facts kept) |
-| Ideal-term overlap (role/skills/location) | 0.00 | 0.24 |
+| Context tokens (session blob) | 519 | 277 (**46.6%↓**) |
+| Fact fidelity after compact | — | **pass** (3/3 dropped-turn facts) |
+| Ideal-term overlap (role/skills/location) | 0.00 | 0.13 |
+| Location replace (Dhaka→Chittagong) | — | **pass** |
+| Forget clears recall | — | **pass** (measured deletes) |
 
-Reproduce:
+Reproduce (real modules — `compaction.ts` / `fact-extract.ts` / semantic + episodic stores via `node --import tsx`):
 
 ```sh
 npm run a4:memory-eval      # writes scripts/rag/out/a4-memory-eval.json + prints this table

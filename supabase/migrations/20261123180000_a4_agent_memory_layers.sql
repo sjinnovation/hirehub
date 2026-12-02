@@ -1,6 +1,9 @@
 -- Assessment 4 — durable multi-layer agent memory
--- PROPOSED / restored to repo for closeout — DO NOT APPLY until explicitly approved.
+-- APPLIED on live Supabase project munqgybiuqpncxbgfvdp (HireHub).
+-- Confirmed via live Settings → Forget my agent memory (session/event/fact delete counts)
+-- and working Session1→Session2 semantic recall on hirehub-dev.vercel.app.
 -- Idempotent IF NOT EXISTS + own-row RLS; does not weaken existing policies.
+-- Follow-up closeout migrations: 20261202120000 (TTL), 20261202121000 (episodic append-only).
 --
 -- Layers:
 --   1) public.agent_sessions          — working/durable conversation blob (Path B)
@@ -70,6 +73,7 @@ GRANT ALL ON TABLE public.agent_sessions TO service_role;
 
 -- ---------------------------------------------------------------------------
 -- 2) Episodic memory — append-only event log
+-- NOTE: UPDATE policy below was removed in 20261202121000_a4_episodic_append_only.sql
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.agent_memory_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
