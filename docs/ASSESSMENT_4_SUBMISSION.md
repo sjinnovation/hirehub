@@ -2,12 +2,12 @@
 
 **SJ Innovation** · Priya Das · Mentor: Amol — Tech Manager  
 **Assessment:** Level 4 Capstone — **Memory Layer** (not Orchestration)  
-**Report date:** 2026-11-30  
+**Report date:** 2026-12-02 (Amol closeout applied; main @ `3b31b9b` / PR #28)  
 **Repo visibility:** Public — https://github.com/sjinnovation/hirehub  
 
 Printable A3-style report: [`ASSESSMENT_4_SUBMISSION_REPORT.html`](./ASSESSMENT_4_SUBMISSION_REPORT.html).
 
-HireHub’s Assessment 4 is a **finished** depth build on one advanced layer: durable multi-layer agent memory on the live product. The assistant learns seeker preferences across sessions, recalls them with semantic search, compacts long history without dropping key facts, and supports an explicit **forget me** path. Memory is written only through the Supervisor (never the browser). Free tools only (gte-small / pgvector).
+HireHub’s Assessment 4 is a **finished** depth build on one advanced layer: durable multi-layer agent memory on the live product. The assistant learns seeker preferences across sessions, recalls them with semantic search, compacts long history without dropping key facts, and supports an explicit **forget me** path. Memory is written only through the Supervisor (never the browser). Free tools only (gte-small / pgvector). **Mentor closeout (Amol points 1–6) is complete** — see §7 and [`ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`](./ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md).
 
 | Link | URL |
 |------|-----|
@@ -16,6 +16,7 @@ HireHub’s Assessment 4 is a **finished** depth build on one advanced layer: du
 | Release tag | [`assessment-4`](https://github.com/sjinnovation/hirehub/tree/assessment-4) |
 | Demo video (3–5 min) | [Google Drive — A4 Memory demo](https://drive.google.com/drive/folders/1NyMryAISqh5_BIRth_D_L6TnXsQqLPnI?usp=drive_link) — Session1 → Session2 → forget-me → cold start |
 | Decision Log | [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md) |
+| Amol closeout reply | [`ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`](./ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md) |
 | Live evidence | [`ASSESSMENT_4_LIVE_UI_FULFILLMENT.md`](./ASSESSMENT_4_LIVE_UI_FULFILLMENT.md) · [`docs/evidence/a4-memory-smoke/`](./evidence/a4-memory-smoke/) |
 | Before/after metrics | [`README.md`](../README.md#assessment-4--memory-layer-before--after) |
 | Supabase project | `munqgybiuqpncxbgfvdp` |
@@ -32,6 +33,7 @@ HireHub’s Assessment 4 is a **finished** depth build on one advanced layer: du
 | 6 | Decision Log | **Delivered** | Linked above |
 | 7 | Write-up + 3–5 min demo | **Delivered** | This doc · Drive folder |
 | 8 | `assessment-4` tag | **Delivered** | Table above |
+| 9 | Mentor closeout (Amol 1–6) | **Delivered** | §7 · closeout reply |
 
 ---
 
@@ -60,7 +62,10 @@ HireHub’s Assessment 4 is a **finished** depth build on one advanced layer: du
 **Schema (migrations):**
 
 - Path B sessions: [`supabase/migrations/20261106120000_proposed_0027_agent_sessions.sql`](../supabase/migrations/20261106120000_proposed_0027_agent_sessions.sql)
-- Episodic + semantic + RLS + `match_agent_semantic_memories`: [`supabase/migrations/20261123180000_a4_agent_memory_layers.sql`](../supabase/migrations/20261123180000_a4_agent_memory_layers.sql)
+- Episodic + semantic + RLS + `match_agent_semantic_memories`: [`supabase/migrations/20261123180000_a4_agent_memory_layers.sql`](../supabase/migrations/20261123180000_a4_agent_memory_layers.sql) (header marked **APPLIED** on live `munqgybiuqpncxbgfvdp`)
+- Semantic TTL (90-day): [`supabase/migrations/20261202120000_a4_semantic_ttl_filter.sql`](../supabase/migrations/20261202120000_a4_semantic_ttl_filter.sql)
+- Episodic append-only (no UPDATE): [`supabase/migrations/20261202121000_a4_episodic_append_only.sql`](../supabase/migrations/20261202121000_a4_episodic_append_only.sql)
+- Semantic age decay on ranking: [`supabase/migrations/20261202140000_a4_semantic_age_decay.sql`](../supabase/migrations/20261202140000_a4_semantic_age_decay.sql)
 
 Decision Log (why Memory, trade-off, cut & reflect): [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md).
 
@@ -165,3 +170,20 @@ npm run a4:recall-trace
 ```
 
 Live: open https://hirehub-dev.vercel.app/ as Job Seeker — Session1 learn → Session2 recall → Forget me → cold start.
+
+---
+
+## 7. Mentor closeout (Amol feedback) — all six done
+
+Draft reply to send: [`ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`](./ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md). Shipped on `main` via PR #28 (`3b31b9b`).
+
+| # | Mentor ask | Status | Evidence |
+|---|------------|--------|----------|
+| 1 | Real eval harness (not hard-coded metrics) | **Done** | `npm run a4:memory-eval` (`node --import tsx`) imports real `compaction.ts` / `fact-extract.ts` + in-memory stores; `forgetMeClearsRecall` measured from `deleteAllForUser` + empty recall |
+| 2 | Dropped-turn fidelity | **Done** | Compaction folds facts from turns that will be dropped; `droppedTurnFidelityCheck` + unit tests (pass + intentional fail) |
+| 3 | Replace + expiry | **Done** | Singleton `location` / `target_role`; session primary location latest-wins; semantic TTL 90 days on `last_seen_at` (in-memory + `20261202120000_a4_semantic_ttl_filter.sql`) |
+| 4 | Migration header APPLIED on live | **Done** | `20261123180000_a4_agent_memory_layers.sql` header + governance notes; live `munqgybiuqpncxbgfvdp` (forget counts + Session1→Session2 recall) |
+| 5 | Episodic append-only | **Done** | `20261202121000_a4_episodic_append_only.sql` — drop UPDATE policy / revoke UPDATE; SELECT/INSERT/DELETE kept for forget |
+| 6 | Cleanup | **Done** | Removed root `Untitled`; package name `hirehub` |
+
+**Also shipped (post-closeout polish, not blocking mentor bar):** memory transparency UI, CI `a4:memory-eval` gate, `?memoryDebug=1` chip, age decay / touch-on-recall, stronger fact-extract goldens, `recruiter_rubric` singleton parity, non-PII memory counters — see [`ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md`](./ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md) and [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md).

@@ -14,7 +14,8 @@ We retrieve **top-k=5** semantic memories (similarity × recency × importance),
 
 - **Scoped out (by design):** LangGraph/Temporal hiring DAG; paid embedding APIs; rebuilding Path A; a second depth layer.
 - **Delivered:** Supervisor-only writes across Path B + episodic + semantic, forget-me that clears recall (with cold-start proof), and measured before/after numbers in the README.
-- **Optional later work (out of A4 scope):** Stronger fact extractors, memory write/recall observability traces, and optional recruiter-facing memory surfaces.
+- **Mentor closeout (Amol 1–6):** Real eval harness, dropped-turn fidelity, singleton replace + 90-day TTL, APPLIED migration header on live, episodic append-only, cleanup — all **done** (see `ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md` / submission §7).
+- **Still out of A4 scope:** Orchestration DAG; paid embedding APIs; admin UX / agent monolith split.
 
 ## Post-closeout polish (shipped)
 

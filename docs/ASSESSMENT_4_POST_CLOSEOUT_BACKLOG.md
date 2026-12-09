@@ -15,8 +15,9 @@ Amol points 1–6 are the closeout bar. Ship these **after** closeout verificati
 
 ## Ops still on you
 
-1. `git push origin main` (normal push — agent does not push unless asked).
-2. Send Amol closeout reply (`docs/ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`).
+1. ~~`git push origin main`~~ — **Done** (PR #28 merged; `main` @ `3b31b9b` on GitHub + Vercel).
+2. Send Amol closeout reply (`docs/ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`) if not already sent.
+3. Optional: commit updated Assessment 4 submission docs (§7 Amol closeout) when you ask the agent to commit.
 
 ## Local E2E (never commit secrets)
 
