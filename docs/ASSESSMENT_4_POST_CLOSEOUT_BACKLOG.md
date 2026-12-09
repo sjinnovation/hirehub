@@ -13,11 +13,11 @@ Amol points 1–6 are the closeout bar. Ship these **after** closeout verificati
 | 7 | Auto markdown eval table beside JSON for DCT paste | **Done** (metrics table in eval `.md`) |
 | 8 | Structured server counters (no PII) | **Done** (process-local; eval md + unit + memoryDebug) |
 
-## Ops still on you
+## Ops status
 
-1. ~~`git push origin main`~~ — **Done** (PR #28 merged; `main` @ `3b31b9b` on GitHub + Vercel).
-2. Send Amol closeout reply (`docs/ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`) if not already sent.
-3. Optional: commit updated Assessment 4 submission docs (§7 Amol closeout) when you ask the agent to commit.
+1. GitHub `main` + Vercel live — **Done** (PR #28 merged; `main` @ `3b31b9b`).
+2. Assessment 4 submission + Amol closeout reply are in-repo — **Done** (`ASSESSMENT_4_SUBMISSION.md` §7 · `ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`).
+3. Local Playwright smokes — run with local `E2E_*` only (never commit secrets). See `ASSESSMENT_4_LOCAL_E2E.md`.
 
 ## Local E2E (never commit secrets)
 

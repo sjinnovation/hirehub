@@ -1,4 +1,4 @@
-# Draft reply to Amol (Assessment 4 closeout)
+# Reply to Amol — Assessment 4 closeout
 
 Hi Amol — all six fixes are done. Summary:
 

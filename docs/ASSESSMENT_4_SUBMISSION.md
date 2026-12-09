@@ -2,8 +2,10 @@
 
 **SJ Innovation** · Priya Das · Mentor: Amol — Tech Manager  
 **Assessment:** Level 4 Capstone — **Memory Layer** (not Orchestration)  
-**Report date:** 2026-12-02 (Amol closeout applied; main @ `3b31b9b` / PR #28)  
+**Report date:** 2026-12-02  
 **Repo visibility:** Public — https://github.com/sjinnovation/hirehub  
+**Code on `main`:** PR #28 merged (`3b31b9b`); Assessment 4 write-up updates on `main`  
+
 
 Printable A3-style report: [`ASSESSMENT_4_SUBMISSION_REPORT.html`](./ASSESSMENT_4_SUBMISSION_REPORT.html).
 
@@ -175,15 +177,46 @@ Live: open https://hirehub-dev.vercel.app/ as Job Seeker — Session1 learn → 
 
 ## 7. Mentor closeout (Amol feedback) — all six done
 
-Draft reply to send: [`ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`](./ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md). Shipped on `main` via PR #28 (`3b31b9b`).
+Shipped on `main` via PR #28 (`3b31b9b`). Same reply also in [`ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md`](./ASSESSMENT_4_AMOL_CLOSEOUT_REPLY.md).
+
+### 7.1 Reply to Amol (full text)
+
+Hi Amol — all six fixes are done. Summary:
+
+**1. Real eval harness**  
+`npm run a4:memory-eval` now runs via `node --import tsx` and imports real `compaction.ts`, `fact-extract.ts`, and in-memory semantic/episodic stores. README numbers regenerated from that run. `forgetMeClearsRecall` is measured from `deleteAllForUser` + empty recall (not hard-coded).
+
+**2. Dropped-turn fidelity**  
+Compaction folds facts from turns that will be dropped into the summary. New `droppedTurnFidelityCheck` asserts those facts without relying on structured skills/locations. Tests cover pass + intentional fail.
+
+**3. Replace + expiry**  
+`location` / `target_role` are singleton kinds (newer value supersedes). Session primary location is latest-wins. Semantic recall TTL = 90 days on `last_seen_at` (in-memory filter + migration `20261202120000_a4_semantic_ttl_filter.sql` for `match_agent_semantic_memories`).
+
+**4. Migration header**  
+`20261123180000_a4_agent_memory_layers.sql` header marked **APPLIED** on live `munqgybiuqpncxbgfvdp` (confirmed via forget counts + live Session1→Session2 recall). Docs aligned in governance notes.
+
+**5. Episodic append-only**  
+Migration `20261202121000_a4_episodic_append_only.sql` drops UPDATE policy and revokes UPDATE for authenticated; SELECT/INSERT/DELETE kept for forget. Docs updated.
+
+**6. Cleanup**  
+Removed root `Untitled`; package name renamed to `hirehub`.
+
+**Live SQL (applied on `munqgybiuqpncxbgfvdp`):**  
+- `20261202120000_a4_semantic_ttl_filter.sql` (90-day TTL)  
+- `20261202121000_a4_episodic_append_only.sql` (no UPDATE)  
+- `20261202140000_a4_semantic_age_decay.sql` (age decay ranking)  
+
+Reproduce: `npm test -- src/test/a4-memory-layer.test.ts` · `npm run a4:memory-eval`
+
+### 7.2 Status table
 
 | # | Mentor ask | Status | Evidence |
 |---|------------|--------|----------|
-| 1 | Real eval harness (not hard-coded metrics) | **Done** | `npm run a4:memory-eval` (`node --import tsx`) imports real `compaction.ts` / `fact-extract.ts` + in-memory stores; `forgetMeClearsRecall` measured from `deleteAllForUser` + empty recall |
-| 2 | Dropped-turn fidelity | **Done** | Compaction folds facts from turns that will be dropped; `droppedTurnFidelityCheck` + unit tests (pass + intentional fail) |
-| 3 | Replace + expiry | **Done** | Singleton `location` / `target_role`; session primary location latest-wins; semantic TTL 90 days on `last_seen_at` (in-memory + `20261202120000_a4_semantic_ttl_filter.sql`) |
-| 4 | Migration header APPLIED on live | **Done** | `20261123180000_a4_agent_memory_layers.sql` header + governance notes; live `munqgybiuqpncxbgfvdp` (forget counts + Session1→Session2 recall) |
-| 5 | Episodic append-only | **Done** | `20261202121000_a4_episodic_append_only.sql` — drop UPDATE policy / revoke UPDATE; SELECT/INSERT/DELETE kept for forget |
-| 6 | Cleanup | **Done** | Removed root `Untitled`; package name `hirehub` |
+| 1 | Real eval harness (not hard-coded metrics) | **Done** | §7.1 · `npm run a4:memory-eval` |
+| 2 | Dropped-turn fidelity | **Done** | §7.1 · `droppedTurnFidelityCheck` + tests |
+| 3 | Replace + expiry | **Done** | §7.1 · singleton kinds + TTL migration |
+| 4 | Migration header APPLIED on live | **Done** | §7.1 · live `munqgybiuqpncxbgfvdp` |
+| 5 | Episodic append-only | **Done** | §7.1 · `20261202121000_a4_episodic_append_only.sql` |
+| 6 | Cleanup | **Done** | §7.1 · no `Untitled`; package `hirehub` |
 
-**Also shipped (post-closeout polish, not blocking mentor bar):** memory transparency UI, CI `a4:memory-eval` gate, `?memoryDebug=1` chip, age decay / touch-on-recall, stronger fact-extract goldens, `recruiter_rubric` singleton parity, non-PII memory counters — see [`ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md`](./ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md) and [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md).
+**Also shipped (beyond mentor closeout):** memory transparency UI, CI `a4:memory-eval` gate, `?memoryDebug=1` chip, age decay / touch-on-recall, stronger fact-extract goldens, `recruiter_rubric` singleton parity, non-PII memory counters — see [`ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md`](./ASSESSMENT_4_POST_CLOSEOUT_BACKLOG.md) and [`ASSESSMENT_4_DECISION_LOG.md`](./ASSESSMENT_4_DECISION_LOG.md).
