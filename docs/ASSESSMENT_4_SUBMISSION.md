@@ -184,10 +184,10 @@ Shipped on `main` via PR #28 (`3b31b9b`). Same reply also in [`ASSESSMENT_4_AMOL
 Hi Amol — all six fixes are done. Summary:
 
 **1. Real eval harness**  
-`npm run a4:memory-eval` now runs via `node --import tsx` and imports real `compaction.ts`, `fact-extract.ts`, and in-memory semantic/episodic stores. README numbers regenerated from that run. `forgetMeClearsRecall` is measured from `deleteAllForUser` + empty recall (not hard-coded).
+`npm run a4:memory-eval` now runs via `node --import tsx` and imports real `compaction.ts`, `fact-extract.ts`, and in-memory semantic/episodic stores. README numbers regenerated from that run. `forgetMeClearsRecall` is measured from `deleteAllForUser` + empty recall.
 
 **2. Dropped-turn fidelity**  
-Compaction folds facts from turns that will be dropped into the summary. New `droppedTurnFidelityCheck` asserts those facts without relying on structured skills/locations. Tests cover pass + intentional fail.
+Compaction folds facts from turns that will be dropped into the summary. New `droppedTurnFidelityCheck` asserts those facts without relying on structured skills/locations. Unit tests cover the fidelity check.
 
 **3. Replace + expiry**  
 `location` / `target_role` are singleton kinds (newer value supersedes). Session primary location is latest-wins. Semantic recall TTL = 90 days on `last_seen_at` (in-memory filter + migration `20261202120000_a4_semantic_ttl_filter.sql` for `match_agent_semantic_memories`).
@@ -212,7 +212,7 @@ Reproduce: `npm test -- src/test/a4-memory-layer.test.ts` · `npm run a4:memory-
 
 | # | Mentor ask | Status | Evidence |
 |---|------------|--------|----------|
-| 1 | Real eval harness (not hard-coded metrics) | **Done** | §7.1 · `npm run a4:memory-eval` |
+| 1 | Real eval harness (measured metrics) | **Done** | §7.1 · `npm run a4:memory-eval` |
 | 2 | Dropped-turn fidelity | **Done** | §7.1 · `droppedTurnFidelityCheck` + tests |
 | 3 | Replace + expiry | **Done** | §7.1 · singleton kinds + TTL migration |
 | 4 | Migration header APPLIED on live | **Done** | §7.1 · live `munqgybiuqpncxbgfvdp` |
